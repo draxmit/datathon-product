@@ -5,6 +5,16 @@ harian, dan lapisan aksi berbantuan LLM — divalidasi pada **519 kabupaten/kota
 
 **Datathon RISTEK Fasilkom UI 2026 — University Track — Tim cupuu**
 
+| Deliverable | Tautan |
+|---|---|
+| **Model (Hugging Face)** | https://huggingface.co/FrederickAllensius/sigap-longsor |
+| **Repositori** | https://github.com/draxmit/datathon-product |
+| **Makalah** | [`paper/cupuu_Paper_Semifinal.pdf`](paper/cupuu_Paper_Semifinal.pdf) |
+
+Bundel model ikut di repositori ini (`produk/bundel/`), jadi dasbor dapat dijalankan tanpa
+mengunduh apa pun dari Hugging Face. Repositori Hugging Face memuat bundel yang sama beserta
+model card — ambang, daftar fitur, hasil evaluasi lima protokol, dan batasan sistem.
+
 ---
 
 ## Coba dalam 2 menit
@@ -154,8 +164,7 @@ piket BPBD yang nyata.
 ├── data/                                # 8,8 GB — TIDAK di-commit (.gitignore)
 ├── hasil/                               # gambar hasil untuk makalah
 ├── paper/
-│   ├── cupuu_Paper_Semifinal.md         # AI Product Proposal (sumber)
-│   └── cupuu_ConceptPaper.pdf           # concept paper babak preliminary
+│   └── cupuu_Paper_Semifinal.pdf        # AI Product Proposal — makalah semifinal
 ├── panduan/                             # ketentuan & rubrik semifinal
 └── arsip/                               # versi lama, jejak revisi
 ```
