@@ -572,6 +572,9 @@ section[data-testid="stSidebar"] [data-testid="stSliderTickBarMax"]{
 [data-testid="stExpander"] details > summary:active{background:var(--n2);
   transition:background var(--d-tekan) ease-out}
 [data-testid="stExpander"] [data-testid="stIconMaterial"]{
+  font-family:'Material Symbols Rounded','Material Icons Rounded','Material Icons';
+  font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 20;
+  font-size:18px;line-height:1;letter-spacing:0;
   transition:transform var(--d-sedang) var(--e-halus)}
 
 /* Tombol. Satu-satunya tombol utama di dasbor ini adalah gerbang pengiriman,

@@ -577,7 +577,7 @@ with tab1:
             tampil.columns = nama_kol
             for c in (f"Di mana (per. /{len(s)})", f"Kapan (per. /{len(s)})"):
                 tampil[c] = [sigap.peringkat(v, len(s)) for v in tampil[c]]
-            with st.expander(f"Lihat semua {len(urut)} wilayah  →"):
+            with st.expander(f"Lihat semua {len(urut)} wilayah"):
                 st.dataframe(tampil.style.format(fmt),
                              hide_index=True, width="stretch", height=320)
             if "kepercayaan" in terpicu.columns:
