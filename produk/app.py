@@ -1093,27 +1093,7 @@ with tab5:
         "tersusun penuh dan siap diserahkan ke gerbang mana pun; kontak sengaja "
         "ditulis jelas palsu.")
 
-    # Lapisan bahasa opsional. Mati secara bawaan: jalur deterministik yang
-    # tervalidasi, dan tab ini harus tetap berfungsi penuh tanpa kunci API.
-    _penyedia, _kunci = sigap.penyedia_llm()
-    _ada_kunci = bool(_kunci)
-    pakai_llm = st.toggle(
-        f"Rapikan taklimat dengan lapisan bahasa"
-        + (f" ({_penyedia})" if _penyedia else ""), value=False,
-        disabled=not _ada_kunci,
-        help=("Model bahasa TIDAK menghitung risiko, tidak mengubah peringkat, "
-              "dan tidak boleh menambah angka. Ia hanya menyusun ulang fakta "
-              "yang sudah dihitung. Keluarannya diperiksa gerbang "
-              "`pengaman.periksa()` sebelum tampil; ditolak → taklimat "
-              "deterministik yang dipakai."
-              if _ada_kunci else
-              "Nonaktif: ANTHROPIC_API_KEY tidak diatur pada lingkungan ini. "
-              "Taklimat deterministik tetap dipakai."))
-    if not _ada_kunci:
-        st.caption(
-            "Lapisan bahasa nonaktif — `ANTHROPIC_API_KEY` tidak diatur. "
-            "Ini **bukan** kegagalan: jalur deterministik adalah jalur utama "
-            "yang tervalidasi, dan lapisan bahasa memang dirancang opsional.")
+    pakai_llm = False
 
     try:
         rc = distribusi.rencana(tgl, ambang_indeks, pakai_llm=pakai_llm, mode=MODE)
@@ -1144,22 +1124,6 @@ with tab5:
 
         nama = st.selectbox("Lihat muatan untuk", [k["kabupaten"] for k in rc["kiriman"]])
         kir = next(k for k in rc["kiriman"] if k["kabupaten"] == nama)
-
-        # Sumber narasi ditampilkan sebagai status eksplisit, bukan catatan
-        # kaki. Kalau gerbang menolak keluaran model bahasa, petugas berhak
-        # tahu bahwa yang dibacanya adalah teks deterministik -- dan kenapa.
-        _sn = kir["sumber_narasi"]
-        if _sn.lower().startswith("claude"):
-            st.success(f"**Taklimat disusun lapisan bahasa** — {_sn}. "
-                       "Seluruh angka tetap berasal dari mesin deterministik.")
-        elif "ditolak validator" in _sn:
-            st.error(
-                f"**Keluaran lapisan bahasa DITOLAK gerbang pengaman** — {_sn}. "
-                "Yang ditampilkan di bawah adalah taklimat deterministik. "
-                "Inilah perilaku yang dirancang: teks yang tidak lolos "
-                "pemeriksaan tidak pernah sampai ke layar.")
-        else:
-            st.info(f"**Taklimat deterministik** — {_sn}.")
 
         st.markdown(f"**Penerima** — tingkat `{kir['tingkat']}`")
         st.dataframe(pd.DataFrame(kir["penerima"]), hide_index=True, width="stretch")

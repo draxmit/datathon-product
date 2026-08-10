@@ -571,11 +571,17 @@ section[data-testid="stSidebar"] [data-testid="stSliderTickBarMax"]{
   transition:background var(--d-cepat) var(--e-keluar)}
 [data-testid="stExpander"] details > summary:active{background:var(--n2);
   transition:background var(--d-tekan) ease-out}
-[data-testid="stExpander"] [data-testid="stIconMaterial"]{
-  font-family:'Material Symbols Rounded','Material Icons Rounded','Material Icons';
-  font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 20;
-  font-size:18px;line-height:1;letter-spacing:0;
+/* stIconMaterial menampilkan nama ikon sebagai teks mentah saat font tidak
+   dimuat — sembunyikan dan ganti dengan panah CSS murni di expander. */
+[data-testid="stIconMaterial"]{font-size:0!important;overflow:hidden;width:0;
+  display:inline-block}
+[data-testid="stExpander"] details>summary::before{
+  content:'›';font-family:system-ui,-apple-system,sans-serif;font-size:1.2rem;
+  font-weight:300;line-height:1;display:inline-flex;align-items:center;
+  margin-right:.375rem;color:var(--n5);flex-shrink:0;
   transition:transform var(--d-sedang) var(--e-halus)}
+[data-testid="stExpander"] details[open]>summary::before{
+  transform:rotate(90deg)}
 
 /* Tombol. Satu-satunya tombol utama di dasbor ini adalah gerbang pengiriman,
    dan gerbang itu menolak -- jadi ia tetap biru antarmuka, bukan merah. */
