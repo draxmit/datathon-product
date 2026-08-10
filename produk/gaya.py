@@ -205,6 +205,17 @@ html,body,[data-testid="stAppViewContainer"],[class*="st-emotion"]{
   font-optical-sizing:auto;
   -webkit-font-smoothing:antialiased;
   -moz-osx-font-smoothing:grayscale}
+/* Aturan di atas menyapu [class*="st-emotion"], dan kelas itu ikut menempel
+   pada span ikon Streamlit. Ikon Material adalah huruf ligatur: begitu
+   font-family-nya diganti Inter, yang tampil bukan gambar panah melainkan
+   nama ikonnya sebagai teks ("keyboard_arrow_down"). Dikembalikan di sini,
+   sesudah aturan penyapu, supaya urutan kaskade yang menang. */
+[data-testid="stIconMaterial"],span[data-testid="stIconMaterial"],
+.material-symbols-rounded,[class*="st-emotion"] [data-testid="stIconMaterial"]{
+  font-family:'Material Symbols Rounded','Material Symbols Outlined'!important;
+  font-weight:normal;font-style:normal;letter-spacing:normal;
+  text-transform:none;white-space:nowrap;word-wrap:normal;direction:ltr;
+  -webkit-font-feature-settings:'liga';-webkit-font-smoothing:antialiased}
 [data-testid="stAppViewContainer"]{background:var(--n1);color:var(--n8)}
 [data-testid="stHeader"]{background:transparent}
 .block-container,[data-testid="stMainBlockContainer"]{
@@ -298,6 +309,26 @@ section[data-testid="stSidebar"] [data-testid="stSliderTickBarMax"]{
 /* =====================================================================
    KEPALA HALAMAN
    ===================================================================== */
+/* Pita identitas. Tetap terbaca ketika sidebar ditutup -- itu sebabnya nama
+   produk diulang di sini alih-alih hanya hidup di panel kiri. */
+.sg-topbar{display:flex;align-items:center;justify-content:space-between;
+  gap:var(--sp4);flex-wrap:wrap;
+  padding:var(--sp3) var(--sp4);margin:0 0 var(--sp5);
+  background:var(--n0);border:1px solid var(--n3);border-radius:var(--r-l);
+  box-shadow:var(--sh1)}
+.sg-topbar-kiri{display:flex;align-items:center;gap:var(--sp2);min-width:0;
+  color:var(--biru-teks)}
+.sg-topbar-nama{font-size:var(--t-badan);font-weight:700;color:var(--n9);
+  letter-spacing:-.01em}
+.sg-topbar-pisah{width:1px;height:1.1em;background:var(--n3);
+  margin:0 var(--sp1);flex:0 0 auto}
+.sg-topbar-ket{font-size:var(--t-ket);color:var(--n6);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-topbar-kanan{font-size:var(--t-ket);font-weight:650;color:var(--n7);
+  background:var(--n1);border:1px solid var(--n3);border-radius:var(--r-s);
+  padding:.15rem .5rem;white-space:nowrap;flex:0 0 auto}
+@media (max-width:720px){.sg-topbar-ket{display:none}}
+
 .sg-head{display:flex;align-items:flex-end;justify-content:space-between;
   gap:var(--sp6);flex-wrap:wrap;margin:0 0 var(--sp6)}
 .sg-h1{font-size:var(--t-display);font-weight:700;color:var(--n9);margin:0;
@@ -571,16 +602,8 @@ section[data-testid="stSidebar"] [data-testid="stSliderTickBarMax"]{
   transition:background var(--d-cepat) var(--e-keluar)}
 [data-testid="stExpander"] details > summary:active{background:var(--n2);
   transition:background var(--d-tekan) ease-out}
-/* stIconMaterial menampilkan nama ikon sebagai teks mentah saat font tidak
-   dimuat — sembunyikan dan ganti dengan panah CSS murni di expander. */
-[data-testid="stIconMaterial"]{display:none!important}
-[data-testid="stExpander"] details>summary::before{
-  content:'›';font-family:system-ui,-apple-system,sans-serif;font-size:1.2rem;
-  font-weight:300;line-height:1;display:inline-flex;align-items:center;
-  margin-right:.375rem;color:var(--n5);flex-shrink:0;
+[data-testid="stExpander"] [data-testid="stIconMaterial"]{
   transition:transform var(--d-sedang) var(--e-halus)}
-[data-testid="stExpander"] details[open]>summary::before{
-  transform:rotate(90deg)}
 
 /* Tombol. Satu-satunya tombol utama di dasbor ini adalah gerbang pengiriman,
    dan gerbang itu menolak -- jadi ia tetap biru antarmuka, bukan merah. */

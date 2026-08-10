@@ -320,6 +320,19 @@ hujan_hari = tot[int(np.searchsorted(tanggal, pd.Timestamp(tgl)))]
 
 _ket_mode = ("Mode terkini — EKSPERIMENTAL" if MODE == "terkini"
              else "Data historis — arsip ECMWF IFS")
+
+# Pita identitas di puncak area utama. Sidebar dapat ditutup, dan begitu ia
+# tertutup layar kehilangan satu-satunya tempat nama produk tertulis.
+st.markdown(
+    "<div class='sg-topbar'>"
+    f"<div class='sg-topbar-kiri'>{svg('peta', 17)}"
+    "<span class='sg-topbar-nama'>SIGAP-Longsor</span>"
+    "<span class='sg-topbar-pisah'></span>"
+    "<span class='sg-topbar-ket'>Sistem pendukung keputusan kerawanan longsor"
+    "</span></div>"
+    f"<div class='sg-topbar-kanan'>{_ket_mode}</div>"
+    "</div>", unsafe_allow_html=True)
+
 st.markdown(
     "<div class='sg-head'><div>"
     "<div class='sg-h1'>Ke mana harus melihat hari ini?</div>"
