@@ -573,8 +573,7 @@ section[data-testid="stSidebar"] [data-testid="stSliderTickBarMax"]{
   transition:background var(--d-tekan) ease-out}
 /* stIconMaterial menampilkan nama ikon sebagai teks mentah saat font tidak
    dimuat — sembunyikan dan ganti dengan panah CSS murni di expander. */
-[data-testid="stIconMaterial"]{font-size:0!important;overflow:hidden;width:0;
-  display:inline-block}
+[data-testid="stIconMaterial"]{display:none!important}
 [data-testid="stExpander"] details>summary::before{
   content:'›';font-family:system-ui,-apple-system,sans-serif;font-size:1.2rem;
   font-weight:300;line-height:1;display:inline-flex;align-items:center;
