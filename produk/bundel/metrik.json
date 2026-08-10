@@ -1,0 +1,411 @@
+{
+  "_catatan": "Sumber tunggal angka evaluasi untuk dasbor. app.py MEMBACA berkas ini, tidak pernah mengetik angka di dalam kode. Tabel hardcoded di app.py pernah basi tanpa ketahuan -- masih menyebut LOPO 0,786 dari evaluasi titik-level lama padahal model kabupaten sudah 65 fitur. Tiap baris mencantumkan skrip asalnya supaya dapat diperiksa ulang.",
+  "model": {
+    "n_fitur": 65,
+    "n_statis": 44,
+    "n_hujan": 21,
+    "n_latih": 7648,
+    "n_positif": 478,
+    "n_kabupaten": 519,
+    "n_kabupaten_berlabel": 99
+  },
+  "protokol": [
+    {
+      "nama": "GroupKFold per kabupaten (Konfig A)",
+      "menjawab": "kabupaten baru di wilayah yang sudah dikenal",
+      "auc": 0.931,
+      "auc_ambang_hujan": 0.683,
+      "sumber": "skrip/kab_model.py"
+    },
+    {
+      "nama": "GroupKFold per kabupaten (Konfig B)",
+      "menjawab": "sama, tetapi geografi dikunci ke kabupaten pernah longsor",
+      "auc": 0.831,
+      "auc_ambang_hujan": 0.693,
+      "sumber": "skrip/kab_model.py"
+    },
+    {
+      "nama": "Leave-one-province-out (3 provinsi, tertimbang)",
+      "menjawab": "provinsi ditahan sepenuhnya",
+      "auc": 0.836,
+      "auc_ambang_hujan": 0.727,
+      "sumber": "skrip/kab_model.py"
+    },
+    {
+      "nama": "Leave-one-block-out (5 blok spasial)",
+      "menjawab": "wilayah sama sekali baru -- 100% positif teruji, bukan 83%",
+      "auc": 0.874,
+      "auc_ambang_hujan": 0.692,
+      "sumber": "skrip/kab_uji_blok_nasional.py"
+    },
+    {
+      "nama": "Spatio-temporal (paling ketat)",
+      "menjawab": "wilayah baru DAN tahun masa depan sekaligus",
+      "auc": 0.85,
+      "auc_ambang_hujan": null,
+      "sumber": "skrip/kab_uji_temporal.py"
+    }
+  ],
+  "recall": {
+    "_catatan": "Kebijakan ambang tetap, out-of-fold. Angka utama dari GroupKFold; kolom transfer dari leave-one-block-out.",
+    "3": {
+      "groupkfold": 0.312,
+      "blok_spasial": 0.19
+    },
+    "5": {
+      "groupkfold": 0.425,
+      "blok_spasial": 0.236
+    },
+    "8": {
+      "groupkfold": 0.515,
+      "blok_spasial": 0.289
+    },
+    "25": {
+      "groupkfold": 0.732,
+      "blok_spasial": 0.546
+    },
+    "sumber": "produk/kurva_operasional.py + kab_uji_blok_nasional.py"
+  },
+  "kalibrasi": {
+    "prevalensi_latih": 0.0625,
+    "prevalensi_asli": 0.00036,
+    "faktor_pergeseran": 174,
+    "ece_mentah": 0.0363,
+    "ece_terkalibrasi": 7e-05,
+    "prob_maks_tervalidasi": 0.0406,
+    "sumber": "skrip/kab_kalibrasi.py"
+  },
+  "dekomposisi_skill": {
+    "_catatan": "AUC tunggal mencampur 'di mana' (memeringkat kabupaten) dengan 'kapan' (memeringkat hari di kabupaten yang sama). Hanya yang kedua membuat sistem harian lebih berguna daripada peta statis. Uji kewarasan: model statis-saja memberi skor konstan per kabupaten, jadi AUC_kapan-nya HARUS tepat 0,500 -- terukur 0,500000.",
+    "statis_saja": {
+      "auc": 0.899,
+      "kapan": 0.5,
+      "di_mana": 0.9,
+      "n_fitur": 44
+    },
+    "hujan_saja": {
+      "auc": 0.812,
+      "kapan": 0.753,
+      "di_mana": 0.812,
+      "n_fitur": 21
+    },
+    "dikirim": {
+      "auc": 0.932,
+      "kapan": 0.774,
+      "di_mana": 0.932,
+      "n_fitur": 65
+    },
+    "varians_dijelaskan_identitas_kabupaten": 0.695,
+    "auc_menebak_kabupaten_berlabel_dari_statis": 0.794,
+    "sumber": "skrip/kab_dekomposisi_skill.py"
+  },
+  "analisis_galat": {
+    "_catatan": "Laju alarm setara 5 kabupaten/hari pada sampel case-control 15:1. Recall di sini TIDAK sebanding dengan 42,5%. CATATAN: pengelompokan menurut riwayat DIPINDAH ke blok 'cold_start' -- versi di sini dulu memakai total kejadian sepanjang arsip, yang bocor karena memuat kejadian yang belum terjadi saat prediksi dibuat.",
+    "fn_hujan3h_tertangkap_mm": 53.6,
+    "fn_hujan3h_terlewat_mm": 33.0,
+    "positif_tertangkap_di_jawa": 1.0,
+    "fp_hujan3h_mm": 51.6,
+    "fp_vs_kejadian_p": 0.59,
+    "fp_pada_hari_kering": "0/11",
+    "fp_di_kabupaten_berriwayat": "11/11",
+    "sumber": "skrip/kab_analisis_galat.py"
+  },
+  "klaim_teruji": [
+    [
+      "Mengungguli ambang hujan sederhana",
+      "+0,089 AUC (P=99,9%, paired block bootstrap)"
+    ],
+    [
+      "Mengungguli peta ZKGT statis",
+      "+0,126 AUC"
+    ],
+    [
+      "Kabupaten baru (belum pernah dilihat)",
+      "GroupKFold per kabupaten, AUC 0,831-0,931"
+    ],
+    [
+      "Wilayah baru (100% positif teruji)",
+      "Leave-one-block-out, AUC 0,874 vs ambang hujan 0,692"
+    ],
+    [
+      "Bertahan ke masa depan",
+      "Spatio-temporal AUC 0,850; recall 5/hari turun 42,5% ke 25,0%"
+    ],
+    [
+      "Probabilitas terkalibrasi",
+      "ECE 0,0363 ke 0,00007 pada distribusi sebenarnya"
+    ],
+    [
+      "Longsor gempa tidak mencemari",
+      "9,1% kejadian (Palu, Lombok) disaring lewat katalog USGS"
+    ],
+    [
+      "Berjalan di skala nasional",
+      "519/519 kabupaten, nol kegagalan"
+    ],
+    [
+      "Skill 'kapan' dipisahkan dari 'di mana'",
+      "AUC_kapan 0,774 (bukan 0,932); statis-saja terbukti 0,500"
+    ],
+    [
+      "Bias pelaporan diukur, bukan disembunyikan",
+      "Fitur statis menebak kabupaten berlabel pada AUC 0,794"
+    ],
+    [
+      "Cold start diukur bebas kebocoran",
+      "AUC 0,826 di wilayah tanpa riwayat -- lebih tinggi dari yang berriwayat padat (0,734)"
+    ]
+  ],
+  "cold_start": {
+    "_catatan": "Riwayat dihitung BEBAS KEBOCORAN: hanya kejadian yang tanggalnya mendahului baris yang dinilai. Temuan utama: AUC di wilayah tanpa riwayat (0,826) LEBIH TINGGI daripada di kabupaten berriwayat padat (0,734). Yang gagal bukan model, melainkan titik operasi -- satu ambang global bertemu prevalensi 18x lebih rendah.",
+    "positif_tanpa_riwayat": 99,
+    "positif_total": 478,
+    "kelompok": [
+      {
+        "riwayat": "0 (cold start)",
+        "n_kabupaten": 519,
+        "n_positif": 99,
+        "n_negatif": 6279,
+        "recall_3": 0.0,
+        "recall_5": 0.0202,
+        "recall_8": 0.0505,
+        "pr_auc": 0.2217,
+        "cukup_sampel": true
+      },
+      {
+        "riwayat": "1",
+        "n_kabupaten": 95,
+        "n_positif": 49,
+        "n_negatif": 538,
+        "recall_3": 0.0408,
+        "recall_5": 0.0408,
+        "recall_8": 0.102,
+        "pr_auc": 0.3827,
+        "cukup_sampel": true
+      },
+      {
+        "riwayat": "2-4",
+        "n_kabupaten": 46,
+        "n_positif": 73,
+        "n_negatif": 160,
+        "recall_3": 0.0959,
+        "recall_5": 0.2055,
+        "recall_8": 0.3151,
+        "pr_auc": 0.8129,
+        "cukup_sampel": true
+      },
+      {
+        "riwayat": "5-14",
+        "n_kabupaten": 22,
+        "n_positif": 144,
+        "n_negatif": 132,
+        "recall_3": 0.0972,
+        "recall_5": 0.1806,
+        "recall_8": 0.25,
+        "pr_auc": 0.7585,
+        "cukup_sampel": true
+      },
+      {
+        "riwayat": "15+",
+        "n_kabupaten": 8,
+        "n_positif": 113,
+        "n_negatif": 61,
+        "recall_3": 0.1239,
+        "recall_5": 0.1593,
+        "recall_8": 0.2566,
+        "pr_auc": 0.8021,
+        "cukup_sampel": true
+      }
+    ],
+    "sumber": "skrip/kab_cold_start.py"
+  },
+  "alarm_belum_terverifikasi": {
+    "_catatan": "Katalog observasional tidak dapat membuktikan KETIADAAN kejadian. Alarm yang kondisinya berada dalam rentang p10-p90 kejadian tercatat disebut 'belum terverifikasi', bukan 'salah'.",
+    "n_alarm": 11,
+    "n_dalam_rentang_kejadian": 11,
+    "rentang_hujan3h_kejadian_mm": [
+      22.4,
+      104.1
+    ],
+    "sumber": "skrip/kab_cold_start.py"
+  },
+  "kalibrasi_per_bukti": {
+    "_catatan": "Probabilitas mentah OOF menurut tingkat bukti historis. Model TERLALU RENDAH di kabupaten berriwayat padat dan sedikit terlalu tinggi di cold start. Kalibrasi global tidak dikondisikan pada tingkat bukti -- ini keterbatasan, bukan prestasi.",
+    "kelompok": [
+      {
+        "riwayat": "0 (cold start)",
+        "n": 6378,
+        "prevalensi": 0.0155,
+        "skor_rata": 0.029,
+        "brier": 0.0142,
+        "ece": 0.0139,
+        "auc": 0.8255,
+        "cukup": true
+      },
+      {
+        "riwayat": "1",
+        "n": 587,
+        "prevalensi": 0.0835,
+        "skor_rata": 0.0771,
+        "brier": 0.0625,
+        "ece": 0.0102,
+        "auc": 0.8273,
+        "cukup": true
+      },
+      {
+        "riwayat": "2-4",
+        "n": 233,
+        "prevalensi": 0.3133,
+        "skor_rata": 0.2158,
+        "brier": 0.1332,
+        "ece": 0.108,
+        "auc": 0.9091,
+        "cukup": true
+      },
+      {
+        "riwayat": "5-14",
+        "n": 276,
+        "prevalensi": 0.5217,
+        "skor_rata": 0.3285,
+        "brier": 0.24,
+        "ece": 0.1932,
+        "auc": 0.7625,
+        "cukup": true
+      },
+      {
+        "riwayat": "15+",
+        "n": 174,
+        "prevalensi": 0.6494,
+        "skor_rata": 0.4169,
+        "brier": 0.2544,
+        "ece": 0.2325,
+        "auc": 0.7336,
+        "cukup": true
+      }
+    ],
+    "sumber": "skrip/kab_cold_start.py"
+  },
+  "uji_arsitektur": {
+    "_catatan": "P6: apakah fitur statis menambah kemampuan TEMPORAL? P7: apakah kerentanan x pemicu eksplisit mengalahkan interaksi yang dipelajari? Keduanya diuji dengan cluster bootstrap atas kabupaten.",
+    "delta_kapan_penuh_vs_hujan": 0.0215,
+    "delta_kapan_ci95": [
+      -0.0085,
+      0.0542
+    ],
+    "kesimpulan_p6": "Selang memuat nol -- sumbangan 44 fitur statis terhadap kemampuan menentukan HARI tidak dapat dibuktikan.",
+    "proksi_pelaporan_dicabut": [
+      "twi_max",
+      "elev_max",
+      "elev_p90",
+      "hutan_hilang_pra2018",
+      "elev_mean",
+      "lc_tanam",
+      "tutupan_pohon",
+      "frac_slope30",
+      "prof_curv_max",
+      "lc_hutan"
+    ],
+    "auc_tanpa_proksi": 0.909,
+    "kapan_tanpa_proksi": 0.769,
+    "p7_pembanding_terkuat": "jumlah berbobot 0,7 statis",
+    "p7_delta_auc_ci95": [
+      0.0004,
+      0.0173
+    ],
+    "p7_delta_kapan_ci95": [
+      -0.0085,
+      0.0542
+    ],
+    "p7_putusan": "Model produksi TIDAK diubah; tidak ada bukti yang membenarkan penggantian.",
+    "sumber": "skrip/kab_debias_spatial.py + skrip/kab_two_stage.py"
+  },
+  "kontrak_produk": {
+    "_catatan": "Kontrak antara bukti ilmiah dan apa yang boleh dikatakan produk. Tiap baris menyebut implikasi UI-nya, supaya klaim antarmuka dapat diperiksa terhadap bukti, bukan terhadap selera.",
+    "where_skill": {
+      "nilai": 0.932,
+      "ui": "Kekuatan utama: prioritisasi spasial."
+    },
+    "when_skill": {
+      "nilai": 0.774,
+      "ui": "Sinyal temporal ada tetapi lebih lemah — jangan tampilkan sebagai kepastian hari."
+    },
+    "rainfall_when_skill": {
+      "nilai": 0.753,
+      "ui": "Hujan menyumbang hampir seluruh diskriminasi temporal."
+    },
+    "static_when_skill": {
+      "nilai": 0.5,
+      "ui": "Fitur statis sendiri TIDAK memberi sinyal temporal (0,500 tepat)."
+    },
+    "reporting_bias": {
+      "nilai": 0.794,
+      "ui": "Sinyal spasial sebagian terjalin riwayat pelaporan; jangan klaim risiko murni."
+    },
+    "debiased_skill": {
+      "auc": 0.909,
+      "kapan": 0.769,
+      "ui": "Setelah proksi dicabut, yang turun 'di mana', bukan 'kapan'."
+    },
+    "cold_start": {
+      "auc": 0.826,
+      "recall_5": [
+        0.0202,
+        0.0408,
+        0.2055,
+        0.1806,
+        0.1593
+      ],
+      "ui": "Jangan tandai wilayah tanpa riwayat sebagai aman; daya pisahnya justru tinggi."
+    },
+    "calibration": {
+      "ece_bukti_kaya": 0.2325,
+      "ui": "Probabilitas tidak sama terpercayanya di semua tingkat bukti."
+    },
+    "operational_budget": {
+      "nilai": 0.425,
+      "beban": 5,
+      "ui": "Tolok ukur peringkat operasional — BUKAN recall deployment."
+    },
+    "strict_validation": {
+      "rentang": [
+        0.236,
+        0.25
+      ],
+      "ui": "Estimasi untuk wilayah yang belum berlabel."
+    },
+    "evidence_coverage": {
+      "kabupaten_berlabel": 99,
+      "kabupaten_total": 519,
+      "ui": "Cakupan bukti tidak lengkap; tampilkan tingkat bukti per wilayah."
+    },
+    "forecast_validation": {
+      "status": "TERHALANG",
+      "ui": "Jangan klaim deployment prakiraan tervalidasi."
+    },
+    "human_validation": {
+      "status": "BELUM DILAKSANAKAN",
+      "ui": "Jangan klaim keterpahaman atau penerimaan pemangku kepentingan teruji."
+    }
+  },
+  "stabilitas_temporal": {
+    "_catatan": "AUC rolling per tahun. Tahun terlemah adalah 2024 -- yang terdekat ke deployment. Tidak ada kausalitas yang disimpulkan; yang dilaporkan hanya rentangnya.",
+    "auc_min": 0.842,
+    "auc_maks": 0.937,
+    "tahun_terlemah": 2024,
+    "sumber": "skrip/kab_uji_temporal.py"
+  },
+  "cakupan": {
+    "_catatan": "Batas cakupan yang harus terlihat di produk, bukan hanya di makalah.",
+    "unit_alarm": "kabupaten",
+    "n_kabupaten": 519,
+    "resolusi_terrain_m": 30,
+    "resolusi_target_m": 8,
+    "sumber_hujan": "arsip analisis ECMWF IFS (~9 km, via Open-Meteo), 2018-2024",
+    "di_luar_cakupan": [
+      "longsor dipicu gempa",
+      "pemicu non-hujan (penggalian lereng, kebocoran pipa, beban konstruksi)"
+    ],
+    "validasi": "retrospektif; belum ada validasi prospektif",
+    "catatan_sumber": "Audit sumber (10 Agu 2026): data tersimpan cocok `ecmwf_ifs` 31/31 hari dan ERA5 0/31 pada jendela latih yang sudah settled. Versi awal makalah menyebutnya ERA5 -- keliru. Latih dan uji memakai satu sumber yang sama, sehingga seluruh metrik tetap sah."
+  }
+}

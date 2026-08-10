@@ -1,0 +1,645 @@
+@charset "utf-8";
+/* =====================================================================
+   SIGAP-Longsor -- lembar gaya dasbor mandiri.
+
+   Arahnya: PANEL INSTRUMEN, bukan dasbor SaaS.
+
+   Versi Streamlit menumpuk kartu putih membulat yang mengambang di atas
+   latar abu -- susunan yang muncul di tiap dasbor yang pernah dibuat siapa
+   pun, dan karena itu tidak mengatakan apa-apa tentang produk ini. Di sini
+   struktur dibangun dari GARIS RAMBUT DAN PERATAAN, bukan dari memberi tiap
+   angka kotaknya sendiri. Deretan KPI adalah SATU permukaan yang dibagi
+   garis, seperti kluster instrumen; bukan empat kartu terapung.
+
+   Tiga aturan yang tidak boleh dilanggar:
+
+   1.  MERAH DAN ORANYE HANYA BERARTI TINGKAT KERAWANAN. Warna antarmuka biru.
+   2.  TEMA TERANG SAJA.
+   3.  IKON ADALAH SVG, BUKAN EMOJI.
+
+   Gerak mengikuti skill apple-design: umpan balik terjadi saat ditekan, bukan
+   saat dilepas; kurvanya meniru pegas teredam kritis; TIDAK ADA yang bergerak
+   sendiri saat halaman dibuka. Permukaan seluruhnya BURAM -- tidak ada
+   backdrop-filter di mana pun, karena lapisan tembus pandang di atas peta
+   menurunkan keterbacaan angka justru di tempat angkanya paling penting.
+   ===================================================================== */
+
+@font-face{
+  font-family:'Inter var';
+  font-style:normal;
+  font-weight:100 900;
+  font-display:swap;
+  /* Huruf disematkan lokal, bukan ditarik dari fonts.googleapis.com. Satu-
+     satunya alasan memilih Inter adalah tampil sama persis di tiap mesin
+     penilai; menggantungkannya pada jaringan membatalkan alasan itu.
+
+     Berkasnya dilayani dari produk/aset/ -- SATU salinan yang dipakai kedua
+     antarmuka. Sempat ada salinan kedua di statik/; 73 KB biner yang sama
+     dua kali di dalam repositori adalah dua berkas yang bisa berbeda versi,
+     dan tidak ada yang akan menyadarinya sampai kedua dasbor tampil dengan
+     metrik huruf yang berlainan. */
+  src:url('/aset/inter-var-latin.woff2') format('woff2');
+}
+
+:root{
+  /* --- Netral ---------------------------------------------------- */
+  --n0:#ffffff; --n1:#f7f9fb; --n2:#eef2f7; --n3:#e2e8f0; --n4:#cbd5e1;
+  --n5:#94a3b8; --n6:#64748b; --n7:#475569; --n8:#334155; --n9:#172b4d;
+
+  /* --- Biru antarmuka. --biru mengisi, --biru-teks menulis. -------
+     Keduanya dipisah karena #5b9fe8 di atas putih hanya berkontras 2,4:1
+     dan gagal WCAG AA untuk teks. */
+  --biru:#5b9fe8; --biru-teks:#1d6fd0; --biru-kuat:#2563eb;
+  --biru-muda:#eaf4ff; --biru-garis:#d6e8fa;
+
+  /* --- Kerawanan. Tidak pernah dipakai di luar tingkat dan lencananya. */
+  --waspada:#b91c1c; --siaga:#ea580c; --pantau:#ca8a04; --normal:#4d7c0f;
+
+  /* --- Dua sinyal pembentuk peringkat ---------------------------- */
+  --dimana:#7c3aed; --kapan:#2563eb;
+
+  /* --- Tipografi -------------------------------------------------
+     Tracking mengikuti ukuran: teks besar dirapatkan, teks kecil sedikit
+     direnggangkan. Leading bergerak berlawanan. Satu nilai letter-spacing
+     untuk semua ukuran selalu salah di salah satu ujung tangga. */
+  --t-display:2.125rem; --lh-display:1.05; --ls-display:-.026em;
+  --t-judul1:1.375rem;  --lh-judul1:1.2;   --ls-judul1:-.017em;
+  --t-judul2:1.0625rem; --lh-judul2:1.3;   --ls-judul2:-.011em;
+  --t-judul3:.9375rem;  --lh-judul3:1.38;  --ls-judul3:-.005em;
+  --t-badan:.9375rem;   --lh-badan:1.62;   --ls-badan:0;
+  --t-badan-s:.875rem;  --lh-badan-s:1.58; --ls-badan-s:0;
+  --t-ket:.8125rem;     --lh-ket:1.52;     --ls-ket:.003em;
+  --t-mikro:.75rem;     --lh-mikro:1.45;   --ls-mikro:.006em;
+  --t-alis:.6875rem;    --lh-alis:1.3;     --ls-alis:.085em;
+
+  /* --- Jarak: kelipatan 4 px, ditulis rem ------------------------ */
+  --sp1:.25rem; --sp2:.5rem; --sp3:.75rem; --sp4:1rem; --sp5:1.25rem;
+  --sp6:1.5rem; --sp7:2rem; --sp8:2.5rem; --sp9:3rem;
+
+  --r-s:6px; --r-m:10px; --r-l:14px; --r-pil:999px;
+
+  /* --- Kedalaman: permukaan buram, hierarki dari bayangan berlapis.
+     Makin besar permukaannya makin dalam bayangannya, supaya terbaca
+     lebih tebal. */
+  --sh1:0 1px 2px rgba(23,43,77,.05), 0 1px 1px rgba(23,43,77,.04);
+  --sh2:0 2px 4px -1px rgba(23,43,77,.06), 0 4px 10px -2px rgba(23,43,77,.05);
+  --sh3:0 8px 24px -6px rgba(23,43,77,.13), 0 3px 8px -3px rgba(23,43,77,.07);
+
+  /* --- Gerak ----------------------------------------------------- */
+  --e-keluar:cubic-bezier(.22,1,.36,1);
+  --e-masuk:cubic-bezier(.64,0,.78,0);
+  --e-halus:cubic-bezier(.32,.72,0,1);
+  --d-tekan:100ms; --d-cepat:160ms; --d-sedang:240ms;
+
+  --rail:274px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:100%;-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--n1);
+  color:var(--n8);
+  font-family:'Inter var','Inter','Segoe UI',system-ui,-apple-system,
+              'Helvetica Neue',sans-serif;
+  font-optical-sizing:auto;
+  font-size:var(--t-badan);
+  line-height:var(--lh-badan);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+h1,h2,h3,h4{margin:0;color:var(--n9);font-weight:650}
+p{margin:0}
+b,strong{font-weight:650;color:var(--n9)}
+a{color:var(--biru-teks);text-underline-offset:2px}
+svg{display:block}
+
+/* Angka selalu tabular. Kolom angka yang lebarnya berubah tiap render
+   membuat daftar prioritas terlihat bergoyang saat tanggal diganti. */
+.num,.kpi-angka,.led-rank,.tolok-angka,.sinyal-nilai,.jelas-nilai{
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+
+/* Fokus papan tik terlihat di seluruh kendali. Tanpa ini dasbor hanya dapat
+   dipakai dengan tetikus. */
+:focus-visible{outline:2px solid var(--biru-teks);outline-offset:2px;
+  border-radius:var(--r-s)}
+:where(button,[role="tab"],[role="button"],input,select){font:inherit}
+
+.alis{font-size:var(--t-alis);font-weight:700;letter-spacing:var(--ls-alis);
+  text-transform:uppercase;color:var(--n6);line-height:var(--lh-alis)}
+.ket{font-size:var(--t-ket);line-height:var(--lh-ket);color:var(--n6);
+  letter-spacing:var(--ls-ket)}
+.ket b{color:var(--n7)}
+.mikro{font-size:var(--t-mikro);line-height:var(--lh-mikro);color:var(--n6)}
+
+/* =====================================================================
+   KERANGKA
+   ===================================================================== */
+.app{display:flex;min-height:100vh;align-items:flex-start}
+
+/* --- Rel kiri: hanya kendali. Semua yang berupa hasil ada di kanan, ----
+   supaya lebar layar tersisa untuk peta. */
+.rail{
+  position:sticky;top:0;flex:0 0 var(--rail);width:var(--rail);
+  height:100vh;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--n0);border-right:1px solid var(--n3);
+  padding:var(--sp5) var(--sp5) var(--sp8);
+}
+.merek-nama{font-size:var(--t-judul2);font-weight:700;color:var(--n9);
+  letter-spacing:var(--ls-judul2);line-height:1.2}
+.merek-ket{font-size:var(--t-mikro);color:var(--n6);line-height:var(--lh-mikro);
+  margin-top:var(--sp1)}
+.rail-grup{margin-top:var(--sp6);margin-bottom:var(--sp2)}
+.rail-grup:first-of-type{margin-top:var(--sp5)}
+
+/* --- Kendali tersegmen: pengganti radio Streamlit ---------------------
+   Dibangun dari <button role="radio">, bukan <input>, supaya seluruh
+   keadaannya -- terpilih, sorot, tekan, fokus -- digambar lembar gaya ini
+   dan bukan oleh peramban. */
+.segmen{display:flex;background:var(--n2);border-radius:var(--r-m);
+  padding:3px;gap:3px}
+.segmen button{
+  flex:1;min-width:0;border:0;background:transparent;cursor:pointer;
+  padding:var(--sp2) var(--sp2);border-radius:7px;
+  font-size:var(--t-mikro);font-weight:600;color:var(--n6);
+  line-height:1.3;text-align:center;
+  transition:background var(--d-cepat) var(--e-halus),
+             color var(--d-cepat) var(--e-halus);
+}
+.segmen button:hover{color:var(--n8)}
+/* Umpan balik terjadi saat ditekan, bukan saat dilepas. */
+.segmen button:active{transform:scale(.97);
+  transition:transform var(--d-tekan) ease-out}
+.segmen button[aria-checked="true"]{background:var(--n0);color:var(--n9);
+  box-shadow:var(--sh1)}
+.segmen--tegak{flex-direction:column}
+.segmen--tegak button{text-align:left;padding:var(--sp2) var(--sp3)}
+.segmen--tegak button span{color:var(--n5);font-weight:400}
+.segmen--tegak button[aria-checked="true"] span{color:var(--n6)}
+
+/* --- Daftar hari signifikan --- */
+.hari-daftar{display:flex;flex-direction:column;gap:2px;margin-top:var(--sp2)}
+.hari-daftar button{
+  text-align:left;border:1px solid transparent;background:transparent;
+  cursor:pointer;padding:var(--sp2) var(--sp3);border-radius:var(--r-s);
+  font-size:var(--t-ket);color:var(--n7);line-height:1.35;
+  transition:background var(--d-cepat) var(--e-halus),
+             color var(--d-cepat) var(--e-halus);
+}
+.hari-daftar button:hover{background:var(--n1);color:var(--n9)}
+.hari-daftar button:active{transform:scale(.985);
+  transition:transform var(--d-tekan) ease-out}
+.hari-daftar button[aria-current="true"]{background:var(--biru-muda);
+  border-color:var(--biru-garis);color:var(--n9);font-weight:600}
+.hari-daftar small{display:block;color:var(--n6);font-size:var(--t-mikro);
+  font-weight:400;margin-top:1px}
+
+input[type="date"]{
+  width:100%;margin-top:var(--sp2);padding:var(--sp2) var(--sp3);
+  border:1px solid var(--n3);border-radius:var(--r-m);background:var(--n0);
+  color:var(--n8);font-size:var(--t-ket);
+  transition:border-color var(--d-cepat) var(--e-halus)}
+input[type="date"]:hover{border-color:var(--n4)}
+
+/* --- Slider anggaran -------------------------------------------------
+   Digambar sendiri, bukan diserahkan ke tampilan bawaan peramban: yang
+   bawaan berbeda bentuk di tiap sistem operasi dan mewarnai dirinya dengan
+   warna aksen sistem -- yang di dasbor ini bisa saja merah, warna yang
+   seharusnya hanya berarti WASPADA. */
+.slider-baris{display:flex;align-items:baseline;justify-content:space-between;
+  gap:var(--sp2);margin-bottom:var(--sp2)}
+.slider-nilai{font-size:var(--t-judul2);font-weight:700;color:var(--n9);
+  font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+input[type="range"]{
+  -webkit-appearance:none;appearance:none;width:100%;height:22px;
+  background:transparent;cursor:pointer;margin:0}
+input[type="range"]::-webkit-slider-runnable-track{
+  height:5px;border-radius:var(--r-pil);
+  background:linear-gradient(to right,var(--biru) 0 var(--isi,10%),
+                             var(--n2) var(--isi,10%) 100%)}
+input[type="range"]::-moz-range-track{
+  height:5px;border-radius:var(--r-pil);background:var(--n2)}
+input[type="range"]::-moz-range-progress{
+  height:5px;border-radius:var(--r-pil);background:var(--biru)}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:17px;height:17px;
+  margin-top:-6px;border-radius:50%;background:var(--n0);
+  border:1px solid var(--n4);box-shadow:var(--sh1);
+  transition:transform var(--d-tekan) ease-out,
+             box-shadow var(--d-cepat) var(--e-halus)}
+input[type="range"]::-moz-range-thumb{
+  width:17px;height:17px;border-radius:50%;background:var(--n0);
+  border:1px solid var(--n4);box-shadow:var(--sh1)}
+input[type="range"]:hover::-webkit-slider-thumb{box-shadow:var(--sh2)}
+input[type="range"]:active::-webkit-slider-thumb{transform:scale(1.12)}
+
+/* --- Nota mode data --- */
+.nota{margin-top:var(--sp3);padding:var(--sp3);border-radius:var(--r-m);
+  background:var(--biru-muda);border:1px solid var(--biru-garis);
+  font-size:var(--t-mikro);line-height:var(--lh-mikro);color:#1e3a5f}
+.nota-atas{display:flex;align-items:center;gap:var(--sp2);color:var(--n9);
+  margin-bottom:var(--sp1);font-size:var(--t-ket);font-weight:650}
+.nota b{color:var(--n9)}
+.nota--awas{background:#fffbeb;border-color:#fde68a;color:#78350f}
+.nota--awas .nota-atas,.nota--awas b{color:#92400e}
+
+/* --- Tolok ukur peringkat --- */
+.tolok{margin-top:var(--sp3);padding:var(--sp4);border:1px solid var(--n3);
+  border-radius:var(--r-m);background:var(--n0)}
+.tolok-angka{font-size:1.75rem;font-weight:700;color:var(--n9);
+  letter-spacing:-.02em;line-height:1.1;margin-top:var(--sp1)}
+
+/* =====================================================================
+   AREA UTAMA
+   ===================================================================== */
+.utama{flex:1;min-width:0;padding:var(--sp6) var(--sp7) var(--sp9);
+  max-width:1680px}
+
+.kepala{display:flex;align-items:stretch;justify-content:space-between;
+  gap:var(--sp6);flex-wrap:wrap;margin-bottom:var(--sp6)}
+.kepala h1{font-size:var(--t-display);font-weight:700;
+  letter-spacing:var(--ls-display);line-height:var(--lh-display)}
+.kepala-sub{font-size:var(--t-badan);color:var(--n6);margin-top:var(--sp2);
+  max-width:76ch}
+.kepala-sub b{color:var(--n7)}
+/* Garis pemisah tanggal setinggi seluruh kepala halaman, bukan setinggi dua
+   baris teksnya sendiri: garis pendek di samping paragraf panjang terbaca
+   sebagai potongan yang lupa diselesaikan. */
+.kepala-tgl{flex:0 0 auto;text-align:right;border-left:2px solid var(--n3);
+  padding-left:var(--sp5);display:flex;flex-direction:column;
+  justify-content:flex-end}
+.kepala-tgl-hari{font-size:var(--t-judul2);font-weight:650;color:var(--n9);
+  white-space:nowrap;letter-spacing:var(--ls-judul2)}
+
+/* --- Kluster KPI ------------------------------------------------------
+   SATU permukaan yang dibagi garis rambut, bukan empat kartu terapung.
+   Inilah perbedaan visual terbesar dari versi Streamlit: deret angka utama
+   terbaca sebagai satu instrumen dengan empat penunjuk, bukan sebagai empat
+   benda yang kebetulan bersebelahan. */
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);
+  background:var(--n0);border:1px solid var(--n3);border-radius:var(--r-l);
+  box-shadow:var(--sh1);overflow:hidden;margin-bottom:var(--sp4)}
+.kpi-sel{padding:var(--sp5) var(--sp5) var(--sp4);
+  border-left:1px solid var(--n2)}
+.kpi-sel:first-child{border-left:0}
+.kpi-atas{display:flex;align-items:flex-start;gap:var(--sp2);
+  min-height:1.85rem}
+.kpi-ikon{width:22px;height:22px;flex:0 0 22px;display:inline-flex;
+  align-items:center;justify-content:center;border-radius:var(--r-s);
+  background:var(--biru-muda);color:var(--biru-teks);margin-top:-2px}
+.kpi-angka{font-size:1.875rem;font-weight:700;color:var(--n9);
+  letter-spacing:-.022em;line-height:1.1;margin-top:var(--sp2)}
+.kpi-ket{font-size:var(--t-mikro);color:var(--n6);margin-top:var(--sp1)}
+
+/* --- Pita status --- */
+.status{background:var(--n0);border:1px solid var(--n3);border-left-width:4px;
+  border-radius:var(--r-l);padding:var(--sp4) var(--sp5);
+  margin-bottom:var(--sp4);box-shadow:var(--sh1)}
+.status-teks{display:flex;align-items:baseline;gap:var(--sp3);
+  flex-wrap:wrap;margin-top:var(--sp2);font-size:var(--t-badan-s);
+  line-height:var(--lh-badan-s)}
+.status-teks > span:last-child{flex:1;min-width:18rem}
+.lencana{display:inline-block;padding:3px 12px;border-radius:var(--r-pil);
+  color:#fff;font-weight:700;font-size:var(--t-mikro);letter-spacing:.03em;
+  white-space:nowrap}
+
+/* --- Pita alur keputusan --- */
+.alur{display:flex;align-items:center;justify-content:space-between;
+  gap:var(--sp4);flex-wrap:wrap;background:var(--n0);border:1px solid var(--n3);
+  border-radius:var(--r-m);padding:var(--sp3) var(--sp4);
+  margin-bottom:var(--sp5);font-size:var(--t-mikro);color:var(--n6)}
+.alur-rantai{display:flex;align-items:center;gap:var(--sp2);flex-wrap:wrap}
+.alur-rantai b{color:var(--n9)}
+.alur-kunci{color:var(--waspada);font-weight:700}
+.alur-panah{display:inline-flex;color:var(--n4)}
+/* margin-left:auto menahan cap di kanan baik ketika ia muat sebaris dengan
+   rantai maupun ketika ia terdorong ke baris kedua. */
+.alur-cap{margin-left:auto;font-size:var(--t-alis);background:#fffbeb;
+  color:#92400e;border:1px solid #fde68a;padding:3px 9px;
+  border-radius:var(--r-s);font-weight:700;letter-spacing:.04em;
+  white-space:nowrap}
+
+/* =====================================================================
+   TAB
+   ===================================================================== */
+.tabs{display:flex;gap:var(--sp1);border-bottom:1px solid var(--n3);
+  position:sticky;top:0;z-index:20;background:var(--n1);
+  padding-top:var(--sp1);margin-bottom:var(--sp5)}
+.tabs button{
+  position:relative;border:0;background:transparent;cursor:pointer;
+  padding:var(--sp3) var(--sp4);border-radius:var(--r-s) var(--r-s) 0 0;
+  font-size:var(--t-badan-s);font-weight:600;color:var(--n6);
+  transition:color var(--d-cepat) var(--e-halus),
+             background var(--d-cepat) var(--e-halus)}
+.tabs button:hover{color:var(--n8);background:var(--n2)}
+.tabs button:active{transform:scale(.97);
+  transition:transform var(--d-tekan) ease-out}
+.tabs button[aria-selected="true"]{color:var(--n9);font-weight:660}
+.tabs button[aria-selected="true"]::after{
+  content:"";position:absolute;left:var(--sp3);right:var(--sp3);bottom:-1px;
+  height:2px;background:var(--biru);border-radius:2px 2px 0 0}
+[role="tabpanel"][hidden]{display:none}
+
+/* =====================================================================
+   TAB 1 -- PETA + BUKU PRIORITAS
+   ===================================================================== */
+.prio-tata{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);
+  gap:var(--sp5);align-items:start}
+/* Peta mengikuti guliran selama buku prioritas ditelusuri. Peta Indonesia
+   berbanding 1000:373, jadi tingginya tidak sampai separuh daftar delapan
+   baris di sebelahnya -- dibiarkan diam, kolom kiri berubah jadi ruang kosong
+   sepanjang layar, dan wilayah yang sedang dibaca namanya tidak lagi terlihat
+   di peta. Hanya berlaku selama kedua kolom bersebelahan; begitu ditumpuk,
+   melekatkan peta justru menutupi daftarnya. */
+@media (min-width:1181px){
+  .prio-tata > .panel{position:sticky;top:3.25rem}
+}
+
+.panel{background:var(--n0);border:1px solid var(--n3);
+  border-radius:var(--r-l);box-shadow:var(--sh1);overflow:hidden}
+.panel-kepala{display:flex;align-items:baseline;justify-content:space-between;
+  gap:var(--sp3);padding:var(--sp4) var(--sp5);
+  border-bottom:1px solid var(--n2)}
+.panel-kepala h3{font-size:var(--t-judul2);letter-spacing:var(--ls-judul2)}
+.panel-isi{padding:var(--sp5)}
+
+/* --- Peta ------------------------------------------------------------
+   Digambar sendiri sebagai SVG: tanpa ubin, tanpa jaringan, dan tiap
+   kabupaten adalah elemen DOM biasa yang sorot serta pilihannya ditangani
+   lembar gaya yang sama dengan sisa dasbor. */
+.peta-bungkus{position:relative;background:var(--n0)}
+.peta{width:100%;height:auto;display:block;touch-action:manipulation}
+.peta path{
+  stroke:#ffffff;stroke-width:.35;stroke-linejoin:round;cursor:pointer;
+  transition:fill var(--d-sedang) var(--e-halus),
+             filter var(--d-cepat) var(--e-halus)}
+.peta path:hover{filter:brightness(.9)}
+/* Cincin pilihan digambar sebagai jejak terpisah di atas seluruh poligon,
+   bukan sebagai stroke pada poligon terpilih: stroke pada elemen di tengah
+   tumpukan akan tertimpa separuh oleh tetangganya yang digambar sesudahnya. */
+.peta-pilih{fill:none;stroke:var(--n9);stroke-width:1.6;
+  stroke-linejoin:round;pointer-events:none}
+.peta-legenda{position:absolute;left:var(--sp4);bottom:var(--sp4);
+  background:var(--n0);border:1px solid var(--n3);border-radius:var(--r-m);
+  padding:var(--sp3) var(--sp3) var(--sp2);box-shadow:var(--sh2)}
+.peta-skala{display:block;height:8px;width:168px;border-radius:var(--r-pil);
+  margin:var(--sp2) 0 3px}
+.peta-skala-lbl{display:flex;justify-content:space-between;width:168px;
+  font-size:var(--t-alis);color:var(--n6)}
+.peta-terpilih{padding:var(--sp4) var(--sp5);border-top:1px solid var(--n2);
+  font-size:var(--t-badan-s)}
+
+/* --- Buku prioritas: SIGNATURE ----------------------------------------
+   Bukan tabel dan bukan tumpukan kartu, melainkan daftar bernomor bergaris
+   -- bentuk buku piket. Nomor urutnya besar dan tabular karena urutan
+   itulah keluaran produk ini: bukan "wilayah mana yang akan longsor",
+   melainkan "mana yang diperiksa lebih dulu". */
+.led-baris{display:block;padding:var(--sp3) var(--sp5);
+  border-bottom:1px solid var(--n2);
+  transition:background var(--d-cepat) var(--e-halus)}
+.led-baris:last-child{border-bottom:0}
+/* Baris memang dapat diklik -- ia memilih wilayah pada peta -- jadi sorot,
+   kursor, dan umpan balik tekan di sini bukan afordans palsu. */
+.led-baris{cursor:pointer;width:100%;text-align:left;border-left:0;
+  border-right:0;border-top:0;background:var(--n0);font:inherit}
+.led-baris:hover{background:var(--n1)}
+.led-baris:active{background:var(--n2)}
+.led-baris[aria-current="true"]{background:var(--biru-muda)}
+.led-kepala{display:flex;align-items:center;gap:var(--sp3)}
+.led-rank{font-size:var(--t-ket);font-weight:700;color:var(--biru-teks);
+  width:1.5rem;flex:0 0 1.5rem}
+.led-nama{font-size:var(--t-judul3);font-weight:650;color:var(--n9);
+  line-height:var(--lh-judul3);letter-spacing:var(--ls-judul3)}
+.led-prov{font-size:var(--t-mikro);color:var(--n6);line-height:1.3}
+.led-kanan{margin-left:auto;text-align:right;white-space:nowrap}
+.led-status{font-size:var(--t-alis);font-weight:700;letter-spacing:.03em}
+.led-riwayat{font-size:var(--t-alis);color:var(--n6);margin-top:2px}
+.lencana-bukti{display:inline-block;padding:2px 8px;border-radius:var(--r-s);
+  font-size:var(--t-alis);font-weight:700;letter-spacing:.03em;
+  margin-top:3px}
+
+/* --- Dua sinyal terpisah ---------------------------------------------
+   Satu skor gabungan menyembunyikan bahwa kemampuan model mengenali TEMPAT
+   jauh lebih kuat daripada kemampuannya menentukan HARI (0,932 vs 0,774). */
+.sinyal{display:flex;gap:var(--sp3);margin-top:var(--sp2)}
+.sinyal-item{flex:1;min-width:0}
+.sinyal-lbl{font-size:var(--t-alis);font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--n6);line-height:var(--lh-alis)}
+.bar{height:5px;border-radius:var(--r-pil);background:var(--n2);
+  margin-top:var(--sp1);overflow:hidden}
+.bar > i{display:block;height:100%;border-radius:var(--r-pil)}
+.sinyal-nilai{font-size:var(--t-mikro);color:var(--n6);margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sinyal-nilai b{color:var(--n8)}
+
+.kosong{padding:var(--sp6) var(--sp5);color:var(--n6);
+  font-size:var(--t-badan-s);line-height:var(--lh-badan-s)}
+
+/* =====================================================================
+   TAB 2 -- DETAIL WILAYAH
+   ===================================================================== */
+.detail-tata{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
+  gap:var(--sp5);align-items:start}
+select{
+  width:100%;padding:var(--sp3) var(--sp4);border:1px solid var(--n3);
+  border-radius:var(--r-m);background:var(--n0);color:var(--n8);
+  font-size:var(--t-badan-s);cursor:pointer;
+  transition:border-color var(--d-cepat) var(--e-halus)}
+select:hover{border-color:var(--n4)}
+
+.jelas-baris{display:flex;align-items:center;gap:var(--sp4);
+  padding:var(--sp2) 0;border-bottom:1px solid var(--n2)}
+.jelas-baris:last-of-type{border-bottom:0}
+.jelas-nama{width:7rem;flex:0 0 7rem}
+.jelas-nama span{display:block;font-weight:400;text-transform:none;
+  letter-spacing:0;font-size:var(--t-mikro)}
+.jelas-bar{flex:1;height:8px;border-radius:var(--r-pil);background:var(--n2);
+  overflow:hidden}
+.jelas-bar > i{display:block;height:100%;border-radius:var(--r-pil)}
+/* 9,75rem menampung baris terpanjang yang benar-benar muncul di sini --
+   "peringkat 78/519 · 58 mm/3h" -- dalam satu baris. */
+.jelas-nilai{width:9.75rem;flex:0 0 9.75rem;text-align:right;
+  font-size:var(--t-ket);font-weight:650;color:var(--n9);
+  line-height:var(--lh-ket)}
+.jelas-nilai span{display:block;font-weight:400;font-size:var(--t-mikro);
+  color:var(--n6)}
+.tafsir{margin-top:var(--sp4);font-size:var(--t-badan-s);
+  line-height:var(--lh-badan-s);color:var(--n8)}
+/* Sangkalan. Satu-satunya tempat merah dipakai di luar lencana tingkat --
+   dan memang berarti bahaya salah baca, bukan dekorasi. */
+.sangkal{margin-top:var(--sp3);padding:var(--sp3) var(--sp4);
+  border-radius:var(--r-m);background:#fef2f2;border:1px solid #fecaca;
+  border-left:3px solid var(--waspada);font-size:var(--t-ket);
+  color:#7f1d1d;line-height:var(--lh-ket)}
+.sangkal b{color:#7f1d1d}
+.tindakan{margin-top:var(--sp3);font-size:var(--t-badan-s);
+  line-height:var(--lh-badan-s)}
+.fakta{padding:var(--sp4) var(--sp5);font-size:var(--t-badan-s);
+  line-height:1.75}
+/* Taklimat lapangan. Bentuknya dijaga karena bentuknya membawa arti: butir
+   berurutan adalah urutan tindakan, dan kutipan adalah catatan yang
+   membedakan kerawanan menetap dari lonjakan mendadak. */
+.narasi{font-size:var(--t-badan-s);line-height:var(--lh-badan);
+  margin:var(--sp4) 0}
+.narasi h1,.narasi h2,.narasi h3,.narasi h4{font-size:var(--t-judul3);
+  margin:var(--sp4) 0 var(--sp2)}
+.narasi p{margin:var(--sp2) 0}
+.narasi ul,.narasi ol{margin:var(--sp2) 0;padding-left:var(--sp6)}
+.narasi li{margin:var(--sp1) 0}
+.narasi ol{counter-reset:none}
+.narasi blockquote{margin:var(--sp3) 0;padding:var(--sp2) var(--sp4);
+  border-left:3px solid var(--n4);background:var(--n1);
+  border-radius:0 var(--r-s) var(--r-s) 0;color:var(--n7)}
+.narasi blockquote p{margin:0}
+
+/* =====================================================================
+   GRAFIK -- digambar sendiri sebagai SVG, tanpa pustaka grafik.
+   ===================================================================== */
+.grafik{width:100%;height:auto;display:block;overflow:visible}
+.grafik .kisi{stroke:var(--n2);stroke-width:1}
+.grafik .sumbu{stroke:var(--n3);stroke-width:1}
+.grafik text{font-size:11px;fill:var(--n6)}
+.grafik .batang{fill:var(--kapan)}
+.grafik .garis-sistem{fill:none;stroke:var(--n9);stroke-width:2.5;
+  stroke-linejoin:round;stroke-linecap:round}
+.grafik .garis-acak{fill:none;stroke:var(--n5);stroke-width:1.5;
+  stroke-dasharray:5 4}
+.grafik .garis-anggaran{stroke:var(--biru-kuat);stroke-width:1.5}
+
+/* =====================================================================
+   KOTAK PESAN
+   Bawaan peramban tidak punya ini; dibangun dari satu kelas dengan empat
+   varian, latar sangat tipis dan satu bilah aksen di kiri. Halaman yang
+   isinya belasan peringatan berturut-turut tidak boleh berubah jadi dinding
+   warna.
+   ===================================================================== */
+.pesan{border:1px solid var(--n3);border-left-width:3px;
+  border-radius:var(--r-m);padding:var(--sp3) var(--sp4);
+  font-size:var(--t-badan-s);line-height:var(--lh-badan-s);
+  margin:var(--sp3) 0}
+.pesan--info{background:var(--biru-muda);border-color:var(--biru-garis);
+  border-left-color:var(--biru-teks)}
+.pesan--awas{background:#fffbeb;border-color:#fde68a;
+  border-left-color:var(--siaga)}
+.pesan--galat{background:#fef2f2;border-color:#fecaca;
+  border-left-color:var(--waspada)}
+.pesan--baik{background:#f0fdf4;border-color:#bbf7d0;
+  border-left-color:var(--normal)}
+
+/* =====================================================================
+   TABEL
+   ===================================================================== */
+.tabel-gulir{overflow-x:auto;border:1px solid var(--n3);
+  border-radius:var(--r-m);background:var(--n0)}
+table{border-collapse:collapse;width:100%;font-size:var(--t-ket)}
+th,td{padding:var(--sp2) var(--sp3);text-align:left;
+  border-bottom:1px solid var(--n2);white-space:nowrap}
+th{font-size:var(--t-alis);font-weight:700;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--n6);background:var(--n1);
+  position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{transition:background var(--d-cepat) var(--e-halus)}
+tbody tr:hover{background:var(--n1)}
+
+/* --- Detail/summary: pengganti expander --- */
+details{border:1px solid var(--n3);border-radius:var(--r-l);
+  background:var(--n0);overflow:hidden;margin:var(--sp4) 0;
+  box-shadow:var(--sh1)}
+summary{padding:var(--sp3) var(--sp4);cursor:pointer;font-weight:650;
+  font-size:var(--t-badan-s);color:var(--n8);list-style:none;
+  display:flex;align-items:center;gap:var(--sp2);
+  transition:background var(--d-cepat) var(--e-masuk)}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--n1);
+  transition:background var(--d-cepat) var(--e-keluar)}
+summary:active{background:var(--n2);
+  transition:background var(--d-tekan) ease-out}
+summary .kaki{transition:transform var(--d-sedang) var(--e-halus)}
+details[open] summary .kaki{transform:rotate(90deg)}
+details > .isi{padding:var(--sp5);border-top:1px solid var(--n2)}
+
+/* --- Tombol --- */
+.tombol{
+  border:1px solid var(--biru-teks);background:var(--biru-teks);color:#fff;
+  padding:var(--sp3) var(--sp5);border-radius:var(--r-m);cursor:pointer;
+  font-size:var(--t-badan-s);font-weight:650;box-shadow:var(--sh1);
+  transition:transform var(--d-tekan) ease-out,
+             background var(--d-cepat) var(--e-halus),
+             box-shadow var(--d-cepat) var(--e-halus)}
+.tombol:hover{background:#1a5fb4;border-color:#1a5fb4;box-shadow:var(--sh2)}
+.tombol:active{transform:scale(.97)}
+
+/* Membungkus, bukan menggulir mendatar. Muatan SMS adalah satu baris 160
+   karakter: digulir, separuh kalimatnya tidak pernah terlihat -- termasuk
+   kalimat pengaman di ujung yang justru paling penting dibaca ("BUKAN
+   peringatan publik, verifikasi dulu"). */
+pre.kode{background:var(--n9);color:#e6edf7;padding:var(--sp4);
+  border-radius:var(--r-m);font-size:var(--t-ket);line-height:1.6;
+  margin:var(--sp2) 0;white-space:pre-wrap;overflow-wrap:anywhere;
+  font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace}
+
+.kartu-tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp4)}
+.kartu-dua{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp4)}
+.kartu{background:var(--n0);border:1px solid var(--n3);
+  border-left:4px solid var(--n4);border-radius:var(--r-m);
+  padding:var(--sp4) var(--sp5);font-size:var(--t-badan-s);
+  line-height:var(--lh-badan-s);box-shadow:var(--sh1)}
+.kartu h4{font-size:var(--t-judul3);margin-bottom:var(--sp2)}
+
+.blok{margin-bottom:var(--sp6)}
+.blok > h2{font-size:var(--t-judul1);letter-spacing:var(--ls-judul1);
+  margin-bottom:var(--sp2)}
+.blok > p{margin-bottom:var(--sp3);max-width:82ch}
+hr{border:0;border-top:1px solid var(--n3);margin:var(--sp6) 0}
+
+/* =====================================================================
+   LAYAR SEMPIT
+   Pada lebar sedang, peta dan buku prioritas ditumpuk, bukan diperas:
+   kolom peta yang tersisa terlalu kecil untuk membedakan kabupaten.
+   ===================================================================== */
+@media (max-width:1180px){
+  .prio-tata,.detail-tata{grid-template-columns:minmax(0,1fr)}
+  .kpi{grid-template-columns:repeat(2,1fr)}
+  .kpi-sel:nth-child(3){border-left:0}
+  .kpi-sel:nth-child(n+3){border-top:1px solid var(--n2)}
+  .kartu-tiga{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:900px){
+  :root{--rail:232px}
+  .utama{padding:var(--sp5) var(--sp4) var(--sp8)}
+  .kepala h1{font-size:1.65rem;letter-spacing:-.02em}
+  .kepala-tgl{border-left:0;border-top:2px solid var(--n3);
+    padding:var(--sp2) 0 0;text-align:left}
+  .kartu-dua{grid-template-columns:minmax(0,1fr)}
+  .jelas-nama{width:5.5rem;flex:0 0 5.5rem}
+  .jelas-nilai{width:7.5rem;flex:0 0 7.5rem}
+}
+@media (max-width:720px){
+  .app{flex-direction:column}
+  .rail{position:static;width:100%;flex:1 1 auto;height:auto;
+    border-right:0;border-bottom:1px solid var(--n3)}
+  .kpi{grid-template-columns:minmax(0,1fr)}
+  .kpi-sel{border-left:0;border-top:1px solid var(--n2)}
+  .kpi-sel:first-child{border-top:0}
+}
+
+/* =====================================================================
+   PREFERENSI AKSESIBILITAS
+   Gerak dikurangi bukan berarti umpan balik dihapus: yang tersisa adalah
+   perubahan warna dan latar, yang tetap menjawab "tekanan saya diterima"
+   tanpa satu pun benda bergerak di layar.
+   ===================================================================== */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;
+    animation-iteration-count:1!important;transition-duration:.01ms!important;
+    scroll-behavior:auto!important}
+  .segmen button:active,.tabs button:active,.tombol:active,
+  .hari-daftar button:active{transform:none}
+  input[type="range"]:active::-webkit-slider-thumb{transform:none}
+}
+@media (prefers-contrast:more){
+  :root{--n3:#94a3b8;--n6:#475569;--biru-teks:#14508f}
+  .panel,.kpi,.status,.kartu,details,.tabel-gulir{border-width:2px}
+  .peta path{stroke-width:.5}
+}

@@ -1,0 +1,50 @@
+# SIGAP-Longsor — dependensi
+# Python >= 3.9. Seluruh pipeline berjalan pada CPU, tidak ada dependensi GPU.
+#
+# Berkas ini terbagi empat bagian. Untuk sekadar menjalankan dasbor, bagian
+# pertama sudah cukup — bagian kedua hanya diperlukan bila ingin membangun ulang
+# data dari nol (unduh DEM, ekstraksi terrain), yang menuntut ~9 GB disk.
+
+# --------------------------------------------------------------- 1. Dasbor
+# Cukup untuk KEDUA antarmuka:
+#   streamlit run produk/app.py       -> dasbor Streamlit (tervalidasi)
+#   python produk/dasbor/server.py    -> dasbor mandiri (kendali penuh tampilan)
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+lightgbm>=4.0
+joblib>=1.3
+pyarrow>=14.0          # pandas.read_parquet pada bundel kabupaten
+geopandas>=0.14        # poligon peta kabupaten
+streamlit>=1.30
+plotly>=5.18
+
+# Dasbor mandiri (produk/dasbor/). Ketiganya SUDAH ikut terpasang bersama
+# Streamlit versi terkini -- 1.61 menuntut starlette dan uvicorn secara
+# langsung, dan jinja2 masuk lewat altair. Tetap ditulis eksplisit karena
+# baris di atas hanya menuntut `streamlit>=1.30`, dan Streamlit 1.30 masih
+# memakai Tornado: pada resolusi versi lama, ketiganya tidak akan terpasang
+# dan `python produk/dasbor/server.py` berhenti di baris impor.
+starlette>=0.37        # kerangka web + berkas statis
+uvicorn>=0.30          # server ASGI
+jinja2>=3.1            # templat halaman
+
+# ------------------------------------------------- 2. Membangun ulang data
+# Hanya untuk skrip/ — unduhan DEM, ekstraksi terrain, pemodelan nasional.
+rasterio>=1.3          # baca 414 ubin DEM Copernicus GLO-30
+shapely>=2.0           # union poligon provinsi -> daftar ubin
+scipy>=1.10            # gaussian_filter untuk slope/relief/TWI
+matplotlib>=3.7        # peta choropleth dan gambar hasil
+
+# ------------------------------------------- 3. Modul validasi (notebook)
+# Hanya untuk sigap-longsor-modul-validasi.ipynb.
+h5py>=3.8              # patch Landslide4Sense (.h5)
+xgboost>=2.0           # Bab 13c, pembanding RandomForest
+notebook>=7.0
+ipykernel>=6.25
+psutil>=5.9            # opsional — Bab 14 melaporkan RAM; tanpa ini bab tetap jalan
+
+# ------------------------------------------------------------- 4. Opsional
+# Lapisan bahasa. Tanpa paket ini sistem tetap berjalan penuh dan memakai
+# narasi deterministik — lihat produk/sigap.py::narasi_llm.
+anthropic>=0.40        # perlu ANTHROPIC_API_KEY; tanpa kunci -> fallback

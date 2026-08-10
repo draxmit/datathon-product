@@ -1,0 +1,14 @@
+# Tema dipaku terang. Kartu metrik dan kotak fakta di app.py memakai latar
+# terang yang ditulis eksplisit; kalau Streamlit ikut tema gelap sistem
+# penilai, teksnya menjadi putih di atas putih dan seluruh baris angka utama
+# hilang tanpa galat apa pun. Dasbor penilaian harus tampil sama di setiap
+# mesin, jadi temanya tidak diserahkan ke pengaturan OS.
+[theme]
+base = "light"
+# Biru, bukan merah. primaryColor mewarnai radio, slider, dan fokus input --
+# kalau disetel merah, warna yang seharusnya hanya berarti WASPADA muncul di
+# seluruh kendali antarmuka dan berhenti berarti apa-apa.
+primaryColor = "#5b9fe8"
+
+[browser]
+gatherUsageStats = false

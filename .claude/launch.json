@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "sigap-dasbor",
+      "runtimeExecutable": "streamlit",
+      "runtimeArgs": ["run", "produk/app.py", "--server.port", "8520",
+                      "--server.headless", "true", "--browser.gatherUsageStats", "false"],
+      "port": 8520
+    }
+  ]
+}

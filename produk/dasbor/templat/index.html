@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIGAP-Longsor — Monitoring Risiko Longsor</title>
+<meta name="description" content="Sistem pendukung keputusan kerawanan longsor
+  untuk piket BPBD. Memeringkat wilayah untuk verifikasi lapangan; tidak
+  memprediksi kejadian longsor.">
+<link rel="stylesheet" href="/statik/gaya.css">
+{# Favikon disematkan sebagai SVG, bukan berkas .ico terpisah: satu permintaan
+   jaringan lebih sedikit, dan tanpa ini peramban meminta /favicon.ico pada
+   tiap muat halaman dan mencatat 404 di konsol. Bentuknya lereng -- bukan
+   emoji gunung, mengikuti aturan ikon yang sama dengan sisa dasbor. #}
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d6fd0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 20h18L14 6l-4 7-2-3z'/%3E%3C/svg%3E">
+</head>
+<body>
+
+{# Ikon Feather (MIT) sebagai sprite. Disisipkan sebagai SVG alih-alih emoji:
+   emoji berubah bentuk di tiap sistem operasi dan membuat panel piket
+   terlihat seperti obrolan. #}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="i-sasaran"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></g>
+    <g id="i-awas"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></g>
+    <g id="i-hujan"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></g>
+    <g id="i-info"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></g>
+    <g id="i-panah"><polyline points="9 18 15 12 9 6"/></g>
+  </defs>
+</svg>
+
+<div class="app">
+
+<!-- ==================================================== rel kendali -->
+<aside class="rail">
+  <div class="merek-nama">SIGAP-Longsor</div>
+  <div class="merek-ket">Sistem pendukung keputusan kerawanan longsor<br>
+    RISTEK Datathon 2026 — tim cupuu</div>
+
+  {% if info_kini %}
+  <div class="alis rail-grup">Mode data</div>
+  {# Tegak, bukan berdampingan. Label mode data terlalu panjang untuk dibagi
+     dua pada rel selebar 274 px: "Arsip 2018–2024 (tervalidasi)" pecah tiga
+     baris sementara pasangannya dua, dan kendalinya tampil miring. #}
+  <div class="segmen segmen--tegak" role="radiogroup" aria-label="Mode data" id="segMode">
+    <button role="radio" aria-checked="true" data-mode="arsip">Arsip 2018–{{ info_kini.batas_arsip[:4] }} <span>(tervalidasi)</span></button>
+    <button role="radio" aria-checked="false" data-mode="terkini">Terkini s.d. {{ info_kini.tgl_akhir }} <span>(eksperimental)</span></button>
+  </div>
+  {% endif %}
+
+  <div class="nota" id="notaMode">
+    <div class="nota-atas"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="2" stroke-linecap="round"
+      stroke-linejoin="round"><use href="#i-info"/></svg>
+      <b>Mode arsip — tervalidasi</b></div>
+    Hujan memakai arsip analisis ECMWF IFS 2018–2024. Ini mode acuan yang
+    seluruh angkanya divalidasi.
+  </div>
+
+  <div class="alis rail-grup">Filter</div>
+  <div class="segmen" role="radiogroup" aria-label="Cara memilih tanggal" id="segTgl">
+    <button role="radio" aria-checked="true" data-tglmode="signifikan">Hari signifikan</button>
+    <button role="radio" aria-checked="false" data-tglmode="bebas">Tanggal bebas</button>
+  </div>
+
+  <div class="hari-daftar" id="hariDaftar"></div>
+  <input type="date" id="tglBebas" hidden
+         min="2018-03-01" max="{{ tgl_akhir_arsip }}" value="2024-03-07">
+
+  <div class="alis rail-grup">Verifikasi</div>
+  <div class="slider-baris">
+    <label for="budget" class="ket">Kapasitas verifikasi per hari</label>
+    <span class="slider-nilai" id="budgetNilai">5</span>
+  </div>
+  <input type="range" id="budget" min="1" max="60" value="5"
+         aria-describedby="budgetKet">
+  <p class="mikro" id="budgetKet" style="margin-top:.5rem">
+    Ambang alarm diturunkan dari angka ini, bukan sebaliknya. Sistem
+    menyesuaikan diri dengan kapasitas nyata BPBD.</p>
+
+  <div class="tolok">
+    <div class="alis">Tolok ukur peringkat</div>
+    <div class="tolok-angka" id="tolokAngka">—</div>
+    <p class="mikro" id="tolokKet" style="margin-top:.5rem"></p>
+  </div>
+</aside>
+
+<!-- ====================================================== area utama -->
+<main class="utama">
+
+  <header class="kepala">
+    <div>
+      <h1>Ke mana harus melihat hari ini?</h1>
+      <p class="kepala-sub">SIGAP-Longsor memeringkat wilayah untuk verifikasi
+        lapangan dengan menggabungkan kerentanan struktural (<b>di mana</b>) dan
+        kondisi hujan terkini (<b>kapan</b>). Sistem ini tidak memastikan longsor
+        terjadi — ia menentukan urutan pemeriksaan.</p>
+    </div>
+    <div class="kepala-tgl">
+      <div class="kepala-tgl-hari" id="kepalaTgl">—</div>
+      <div class="mikro" id="kepalaMode">Data historis — arsip ECMWF IFS</div>
+    </div>
+  </header>
+
+  <!-- Kluster KPI: satu permukaan dibagi garis, bukan empat kartu terapung.
+       KPI pertama adalah ANGGARAN VERIFIKASI, bukan jumlah alarm. Pertanyaan
+       operasional yang sebenarnya bukan "berapa yang berbahaya" melainkan
+       "berapa yang sanggup saya periksa, dan mana dulu". -->
+  <section class="kpi" aria-label="Ringkasan hari ini">
+    <div class="kpi-sel">
+      <div class="kpi-atas"><span class="kpi-ikon"><svg width="13" height="13"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round"><use href="#i-sasaran"/></svg></span>
+        <span class="alis">Prioritas verifikasi hari ini</span></div>
+      <div class="kpi-angka" id="kpiPrioritas">—</div>
+      <div class="kpi-ket" id="kpiPrioritasKet">—</div>
+    </div>
+    <div class="kpi-sel">
+      <div class="kpi-atas"><span class="kpi-ikon"><svg width="13" height="13"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round"><use href="#i-awas"/></svg></span>
+        <span class="alis">Di atas ambang</span></div>
+      <div class="kpi-angka" id="kpiAmbang">—</div>
+      <div class="kpi-ket" id="kpiAmbangKet">—</div>
+    </div>
+    <div class="kpi-sel">
+      <div class="kpi-atas"><span class="kpi-ikon"><svg width="13" height="13"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round"><use href="#i-hujan"/></svg></span>
+        <span class="alis">Hujan nasional</span></div>
+      <div class="kpi-angka" id="kpiHujan">—</div>
+      <div class="kpi-ket">agregat {{ cfg.n_kabupaten }} kabupaten</div>
+    </div>
+    <div class="kpi-sel">
+      <div class="kpi-atas"><span class="kpi-ikon"><svg width="13" height="13"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round"><use href="#i-sasaran"/></svg></span>
+        <span class="alis">Peluang tertinggi</span></div>
+      <div class="kpi-angka" id="kpiPeluang">—</div>
+      <div class="kpi-ket" id="kpiPeluangKet">kabupaten-hari</div>
+    </div>
+  </section>
+
+  <div class="status" id="status">
+    <div class="alis">Kondisi hari ini</div>
+    <div class="status-teks"><span class="lencana" id="statusLencana">—</span>
+      <span id="statusPesan"></span></div>
+  </div>
+
+  <!-- Rantai keputusan ditampilkan di layar utama, bukan disembunyikan di
+       metodologi. Prinsip produk yang paling penting -- sistem
+       merekomendasikan, manusia memverifikasi -- harus terbaca tanpa membuka
+       tab mana pun. -->
+  <div class="alur">
+    <div class="alur-rantai">
+      <b>Alur keputusan</b>
+      <span>Model memeringkat</span>
+      <span class="alur-panah"><svg width="12" height="12" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round"><use href="#i-panah"/></svg></span>
+      <span>Anda pilih prioritas</span>
+      <span class="alur-panah"><svg width="12" height="12" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round"><use href="#i-panah"/></svg></span>
+      <span class="alur-kunci">Petugas memverifikasi lapangan</span>
+      <span class="alur-panah"><svg width="12" height="12" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round"><use href="#i-panah"/></svg></span>
+      <span>Keputusan manusia</span>
+      <span class="alur-panah"><svg width="12" height="12" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round"><use href="#i-panah"/></svg></span>
+      <span>Aksi</span>
+    </div>
+    <span class="alur-cap">DEMO · gerbang kirim &amp; umpan hujan tidak terhubung</span>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Bagian dasbor">
+    <button role="tab" aria-selected="true"  aria-controls="p-prioritas" id="t-prioritas">Prioritas</button>
+    <button role="tab" aria-selected="false" aria-controls="p-detail"    id="t-detail">Detail wilayah</button>
+    <button role="tab" aria-selected="false" aria-controls="p-kapasitas" id="t-kapasitas">Kapasitas verifikasi</button>
+    <button role="tab" aria-selected="false" aria-controls="p-keandalan" id="t-keandalan">Keandalan &amp; bukti</button>
+    <button role="tab" aria-selected="false" aria-controls="p-simulasi"  id="t-simulasi">Simulasi distribusi</button>
+  </nav>
+
+  <!-- ================================================= tab 1 prioritas -->
+  <section role="tabpanel" id="p-prioritas" aria-labelledby="t-prioritas">
+    <div class="prio-tata">
+      <div class="panel">
+        <div class="peta-bungkus">
+          <svg class="peta" id="peta" viewBox="0 0 {{ peta.lebar }} {{ peta.tinggi }}"
+               role="img" aria-label="Peta indeks kerawanan 519 kabupaten"></svg>
+          <!-- Skala warna diberi label kata, bukan hanya angka: "0,8" tidak
+               berarti apa pun sebelum pembacanya tahu terhadap apa angka itu
+               diukur. -->
+          <div class="peta-legenda">
+            <div class="alis">Indeks kerawanan</div>
+            <span class="peta-skala" id="petaSkala"></span>
+            <div class="peta-skala-lbl"><span>Rendah</span><span>Sedang</span><span>Tinggi</span></div>
+          </div>
+        </div>
+        <div class="peta-terpilih" id="petaTerpilih">
+          <p class="ket">Warna menunjukkan indeks kerawanan relatif terhadap arsip
+            nasional 2018–2024, bukan probabilitas longsor. Klik sebuah wilayah
+            untuk melihat rinciannya.</p>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-kepala">
+            <h3>Wilayah prioritas</h3>
+            <span class="ket" id="ledKet">—</span>
+          </div>
+          <div id="ledger"></div>
+        </div>
+        <p class="ket" id="ledCatatan" style="margin-top:.75rem"></p>
+        <details id="semuaWilayah">
+          <summary><span class="kaki"><svg width="12" height="12" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round"><use href="#i-panah"/></svg></span>
+            <span id="semuaLabel">Lihat semua wilayah</span></summary>
+          <div class="isi"><div class="tabel-gulir" id="tabelSemua"></div></div>
+        </details>
+        <p class="ket" id="stabilitasCatatan"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================================================== tab 2 detail -->
+  <section role="tabpanel" id="p-detail" aria-labelledby="t-detail" hidden>
+    <label class="alis" for="pilihKab">Kabupaten</label>
+    <select id="pilihKab" style="margin:.5rem 0 1.25rem"></select>
+    <div class="detail-tata">
+      <div>
+        <span class="lencana" id="detailLencana">—</span>
+        <div class="panel" style="margin-top:.75rem">
+          <div class="panel-isi">
+            <div class="alis" id="detailStatus">—</div>
+            <h3 style="margin:.25rem 0 .75rem;font-size:var(--t-judul2)">
+              Kenapa wilayah ini diprioritaskan?</h3>
+            <div id="detailSinyal"></div>
+            <div class="tafsir" id="detailTafsir"></div>
+            <div class="sangkal"><b>Ini bukan konfirmasi.</b> Peringkat tinggi
+              tidak menyatakan longsor telah terjadi maupun pasti akan terjadi.</div>
+            <div class="tindakan" id="detailTindakan"></div>
+          </div>
+        </div>
+        <p class="ket" style="margin-top:.75rem">
+          <b>Di mana</b> dan <b>Kapan</b> adalah kontribusi faktor struktural dan
+          faktor hujan terhadap skor, diperingkat di antara {{ cfg.n_kabupaten }}
+          kabupaten hari ini — <b>peringkat relatif, bukan probabilitas
+          kejadian</b>. Ini <b>dekomposisi analitik</b> atas satu model gabungan;
+          produksi tidak menjalankan dua pengklasifikasi terpisah (uji pemisahan
+          eksplisit ditolak — tab Keandalan). <b>Bukti</b> menyatakan
+          ketersediaan riwayat katalog, bukan kepastian kejadian maupun keyakinan
+          model.</p>
+        <div class="narasi" id="detailNarasi"></div>
+        <p class="ket">Teks disusun deterministik dari angka model — tiap kalimat
+          dapat dilacak ke satu nilai terukur. Lapisan bahasa tidak pernah
+          menghasilkan angka risikonya sendiri.</p>
+      </div>
+      <div>
+        <div class="panel" id="detailPeluangPanel" hidden>
+          <div class="fakta" id="detailPeluang"></div>
+        </div>
+        <p class="ket" id="detailPeluangKet" hidden>Peluang ini untuk longsor
+          <b>terlapor</b> — inventaris PVMBG melewatkan kejadian di lereng tanpa
+          saksi, jadi peluang sebenarnya lebih tinggi. Dipotong pada nilai
+          tertinggi yang tervalidasi out-of-fold.</p>
+
+        <h4 style="margin-top:1.25rem">Hujan 60 hari terakhir</h4>
+        <div class="panel" style="margin-top:.5rem"><div class="panel-isi">
+          <svg class="grafik" id="grafikHujan" viewBox="0 0 480 190"></svg>
+        </div></div>
+
+        <h4 style="margin-top:1.25rem">Andil faktor</h4>
+        <div class="panel" style="margin-top:.5rem"><div class="panel-isi">
+          <svg class="grafik" id="grafikAndil" viewBox="0 0 480 120"></svg>
+        </div></div>
+
+        <div class="pesan pesan--info" id="detailRiwayat"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================= tab 3 kapasitas -->
+  <section role="tabpanel" id="p-kapasitas" aria-labelledby="t-kapasitas" hidden>
+    <div class="blok">
+      <h2>Ambang mengikuti kapasitas, bukan sebaliknya</h2>
+      <p>Sistem peringatan gagal bukan karena modelnya lemah, melainkan karena
+        ambangnya dipasang tanpa melihat berapa banyak verifikasi yang sanggup
+        dikerjakan. Kurva di bawah dihitung <b>out-of-fold</b> — tiap kabupaten
+        diskor oleh model yang belum pernah melihatnya.</p>
+      <div class="panel"><div class="panel-isi">
+        <svg class="grafik" id="grafikKurva" viewBox="0 0 900 380"></svg>
+      </div></div>
+      <p style="margin-top:1rem"><b id="kapasitasRingkas"></b></p>
+      <div class="pesan pesan--awas">Angka ini harus dibaca apa adanya. AUC
+        nasional 0,83–0,93 terdengar kuat, tetapi pada anggaran alarm yang
+        realistis recall-nya hanya 30–45%. Penyebabnya bukan model yang buruk
+        melainkan ketimpangan kelas yang ekstrem: longsor tercatat terjadi pada
+        sekitar 1 dari 116 kabupaten-hari. Sistem ini memfokuskan perhatian,
+        bukan menjamin penangkapan.</div>
+      <div class="tabel-gulir" style="max-height:300px;overflow-y:auto"
+           id="tabelKurva"></div>
+    </div>
+  </section>
+
+  <!-- ================================================= tab 4 keandalan -->
+  <section role="tabpanel" id="p-keandalan" aria-labelledby="t-keandalan" hidden>
+    <!-- Dua lapis. Lapis pertama untuk pengambil keputusan: tiga kalimat, tanpa
+         satu pun metrik. Lapis kedua -- seluruh bukti teknis -- disembunyikan
+         di balik <details>, supaya halaman ini dapat dibaca petugas piket tanpa
+         berhenti di baris AUC pertama. -->
+    <div class="blok">
+      <h2>Seberapa kuat bukti di balik sistem ini?</h2>
+      <div class="kartu-tiga">
+        <div class="kartu" style="border-left-color:#15803d">
+          <h4 style="color:#15803d">Yang sudah terbukti</h4>
+          Model kuat membedakan <b>wilayah mana</b> yang rawan. Sinyal
+          <b>kapan</b> lebih moderat, tetapi terukur dan hampir seluruhnya
+          berasal dari hujan.</div>
+        <div class="kartu" style="border-left-color:#b45309">
+          <h4 style="color:#b45309">Yang belum terbukti</h4>
+          Kalibrasi terhadap <b>prakiraan</b> hujan belum dapat diuji — arsip
+          prakiraan historisnya tidak tersedia. <b>Uji keterpahaman ke
+          pengguna</b> belum dilaksanakan.</div>
+        <div class="kartu" style="border-left-color:#7c3aed">
+          <h4 style="color:#7c3aed">Yang perlu diingat</h4>
+          Riwayat pelaporan ikut memengaruhi sebagian sinyal spasial. Wilayah
+          dengan sedikit riwayat menuntut verifikasi lebih hati-hati, <b>bukan
+          diabaikan</b>.</div>
+      </div>
+    </div>
+
+    {% set ck = (metrik or {}).get('cakupan') %}
+    {% if ck %}
+    <div class="blok">
+      <h2>Cakupan sistem — apa yang tidak dijawab SIGAP</h2>
+      <div class="kartu-dua">
+        <div class="kartu"><h4>Unit dan resolusi</h4>
+          Alarm dipicu di tingkat <b>{{ ck.unit_alarm }}</b>
+          ({{ ck.n_kabupaten }} wilayah), bukan desa atau lereng. Terrain
+          tervalidasi <b>{{ ck.resolusi_terrain_m }} m</b>;
+          {{ ck.resolusi_target_m }} m DEMNAS tetap target — portalnya tidak
+          dapat diakses. Sumber hujan <b>{{ ck.sumber_hujan }}</b>; validasi
+          {{ ck.validasi }}.</div>
+        <div class="kartu"><h4>Di luar cakupan</h4>
+          {% for x in ck.di_luar_cakupan %}• {{ x }}<br>{% endfor %}
+          <br>Longsor ko-seismik disaring dari pelatihan lewat katalog USGS
+          (9,1% kejadian). Sistem ini <b>tidak akan menangkapnya</b>;
+          operasional memerlukan jalur pengaman terpisah pasca-gempa besar.</div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% set stb = (metrik or {}).get('stabilitas_temporal') %}
+    {% if stb %}
+    <p><b>Stabilitas antar tahun</b> — AUC rolling berkisar
+      <b>{{ '%.3f'|format(stb.auc_min) }}–{{ '%.3f'|format(stb.auc_maks) }}</b>.
+      Performa berubah antar tahun; tahun terlemah pada evaluasi ini adalah
+      <b>{{ stb.tahun_terlemah }}</b>, yang juga tahun terdekat ke deployment.
+      Penyebabnya tidak disimpulkan di sini.</p>
+    {% endif %}
+
+    <details>
+      <summary><span class="kaki"><svg width="12" height="12" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round"><use href="#i-panah"/></svg></span>
+        Lihat bukti teknis lengkap</summary>
+      <div class="isi">
+        <p class="ket">Seluruh angka di bawah dibaca dari
+          <code>bundel/metrik.json</code>, yang ditulis oleh skrip evaluasi —
+          tidak ada yang diketik di kode antarmuka.</p>
+
+        <div class="blok" style="margin-top:1.5rem">
+          <h2>Apa yang sudah diuji, dan apa yang belum</h2>
+          <div class="kartu-dua">
+            <div>
+              <h4 style="margin-bottom:.5rem">Sudah diuji</h4>
+              {% if metrik %}
+              <div class="tabel-gulir"><table>
+                <thead><tr><th>Klaim</th><th>Bukti</th></tr></thead>
+                <tbody>{% for k, v in metrik.klaim_teruji %}
+                  <tr><td style="white-space:normal">{{ k }}</td>
+                      <td style="white-space:normal">{{ v }}</td></tr>
+                {% endfor %}</tbody></table></div>
+              {% else %}
+              <div class="pesan pesan--awas"><code>bundel/metrik.json</code>
+                tidak ditemukan — daftar klaim tidak dapat ditampilkan. Jalankan
+                ulang <code>python produk/bangun_bundel.py</code>.</div>
+              {% endif %}
+            </div>
+            <div>
+              <h4 style="margin-bottom:.5rem">Belum diuji / batas nyata</h4>
+              <ul class="ket" style="padding-left:1.1rem">
+                {% for b in batasan %}<li style="margin-bottom:.5rem">{{ b }}</li>{% endfor %}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {% if metrik %}
+        <hr>
+        <div class="blok">
+          <h2>Satu model, lima protokol — makin ketat makin rendah</h2>
+          <p>Angka tunggal akan menyesatkan: AUC bergantung pada seberapa ketat
+            evaluasinya mengunci geografi dan waktu. Semua dilaporkan
+            berdampingan, bukan dipilih yang terbaik.</p>
+          <div class="tabel-gulir"><table>
+            <thead><tr><th>Protokol</th><th>Menjawab pertanyaan</th>
+              <th class="n">AUC</th><th class="n">Ambang hujan</th>
+              <th class="n">Δ vs ambang hujan</th></tr></thead>
+            {# Protokol paling ketat tidak punya pembanding ambang hujan: pada
+               pembagian spatio-temporal, ambang hujan sederhana tidak dapat
+               dihitung pada lipatan yang sama. Sel kosong ditulis "—" apa
+               adanya, bukan diisi angka yang tidak pernah diukur. #}
+            <tbody>{% for p in metrik.protokol %}
+              <tr><td>{{ p.nama }}</td><td style="white-space:normal">{{ p.menjawab }}</td>
+                  <td class="n">{{ '%.3f'|format(p.auc) }}</td>
+                  <td class="n">{{ '%.3f'|format(p.auc_ambang_hujan) if p.auc_ambang_hujan is not none else '—' }}</td>
+                  <td class="n">{{ '%+.3f'|format(p.auc - p.auc_ambang_hujan) if p.auc_ambang_hujan is not none else '—' }}</td></tr>
+            {% endfor %}</tbody></table></div>
+          <p class="ket" style="margin-top:.75rem">Baris terakhir adalah yang
+            paling menyerupai deployment. Recall pada 5 kabupaten/hari turun dari
+            {{ '%.1f'|format(metrik.recall['5'].groupkfold * 100) }}% (kabupaten
+            baru di wilayah dikenal) ke
+            {{ '%.1f'|format(metrik.recall['5'].blok_spasial * 100) }}% (wilayah
+            sama sekali baru).</p>
+        </div>
+        {% endif %}
+
+        <hr>
+        <div class="blok">
+          <h2>Ketergantungan pada geografi diukur, bukan disembunyikan</h2>
+          {% if konfa and konfb %}
+          <p>Dua konfigurasi negatif dijalankan berdampingan. Konfigurasi A
+            menarik negatif dari semua {{ cfg.n_kabupaten }} kabupaten
+            (AUC {{ '%.3f'|format(konfa.auc) }}); konfigurasi B menguncinya hanya
+            pada kabupaten yang pernah longsor (AUC {{ '%.3f'|format(konfb.auc) }}).
+            Selisih {{ '%.2f'|format(konfa.auc - konfb.auc) }} itu adalah bagian
+            skor yang berasal dari mengenali <i>di mana</i>, bukan meramalkan
+            <i>kapan</i>. Kami melaporkan keduanya, bukan yang paling bagus.</p>
+          {% endif %}
+          <p>Konsekuensinya terlihat langsung di tab taklimat: pada banyak
+            kabupaten andil lereng lebih besar daripada andil hujan, dan sistem
+            menyatakannya terang-terangan sebagai kerawanan menetap, bukan
+            lonjakan hari ini.</p>
+        </div>
+
+        {% set dk = (metrik or {}).get('dekomposisi_skill') %}
+        {% if dk %}
+        <hr>
+        <div class="blok">
+          <h2>Satu AUC menyembunyikan dua kemampuan berbeda</h2>
+          <p>Memeringkat <i>kabupaten mana</i> yang rawan tidak sama dengan
+            memeringkat <i>hari mana</i> yang berbahaya. Hanya yang kedua membuat
+            sistem harian lebih berguna daripada peta statis, jadi keduanya
+            diukur terpisah.</p>
+          <div class="tabel-gulir"><table>
+            <thead><tr><th>Set fitur</th><th class="n">AUC</th>
+              <th class="n">KAPAN (hari)</th><th class="n">DI MANA (kabupaten)</th></tr></thead>
+            <tbody>
+              <tr><td>Statis saja</td><td class="n">{{ '%.3f'|format(dk.statis_saja.auc) }}</td>
+                <td class="n">{{ '%.3f'|format(dk.statis_saja.kapan) }}</td>
+                <td class="n">{{ '%.3f'|format(dk.statis_saja.di_mana) }}</td></tr>
+              <tr><td>Hujan saja</td><td class="n">{{ '%.3f'|format(dk.hujan_saja.auc) }}</td>
+                <td class="n">{{ '%.3f'|format(dk.hujan_saja.kapan) }}</td>
+                <td class="n">{{ '%.3f'|format(dk.hujan_saja.di_mana) }}</td></tr>
+              <tr><td>Yang dikirim (65 fitur)</td><td class="n">{{ '%.3f'|format(dk.dikirim.auc) }}</td>
+                <td class="n">{{ '%.3f'|format(dk.dikirim.kapan) }}</td>
+                <td class="n">{{ '%.3f'|format(dk.dikirim.di_mana) }}</td></tr>
+            </tbody></table></div>
+          <div class="pesan pesan--awas"><b>Kemampuan operasional sistem ini
+            adalah {{ '%.3f'|format(dk.dikirim.kapan) }}, bukan
+            {{ '%.3f'|format(dk.dikirim.auc) }}.</b> Angka utama hampir
+            seluruhnya mengukur pengenalan tempat: model statis-saja mencapai
+            {{ '%.3f'|format(dk.statis_saja.auc) }} dengan kemampuan temporal
+            <b>terbukti nol</b> (0,500 tepat — seluruh skornya konstan di dalam
+            satu kabupaten).
+            {{ '%.0f'|format(dk.varians_dijelaskan_identitas_kabupaten * 100) }}%
+            sebaran skor sudah tertentukan sebelum hujan hari ini dilihat.</div>
+          <p class="ket">Fitur statis dapat menebak kabupaten mana yang punya
+            catatan longsor sama sekali pada AUC
+            {{ '%.3f'|format(dk.auc_menebak_kabupaten_berlabel_dari_statis) }} —
+            sebagian dari yang dipelajari model adalah geografi survei, bukan
+            geografi bahaya. Reproduksi:
+            <code>python skrip/kab_dekomposisi_skill.py</code>.</p>
+        </div>
+        {% endif %}
+
+        {% set cs = (metrik or {}).get('cold_start') %}
+        {% if cs %}
+        <hr>
+        <div class="blok">
+          <h2>Wilayah tanpa riwayat: yang gagal bukan modelnya</h2>
+          <div class="tabel-gulir"><table>
+            <thead><tr><th>Riwayat sebelum kejadian</th><th class="n">Kabupaten</th>
+              <th class="n">Positif</th><th class="n">Recall@5</th>
+              <th class="n">PR-AUC</th></tr></thead>
+            <tbody>{% for k in cs.kelompok %}
+              <tr><td>{{ k.riwayat }}</td><td class="n">{{ k.n_kabupaten }}</td>
+                <td class="n">{{ k.n_positif }}</td>
+                <td class="n">{{ '%.1f'|format(k.recall_5) }}%</td>
+                <td class="n">{{ '%.3f'|format(k.pr_auc) }}</td></tr>
+            {% endfor %}</tbody></table></div>
+          <div class="pesan pesan--info"><b>{{ cs.positif_tanpa_riwayat }} dari
+            {{ cs.positif_total }} kejadian
+            ({{ '%.0f'|format(cs.positif_tanpa_riwayat / cs.positif_total * 100) }}%)
+            terjadi di kabupaten yang belum punya satu pun catatan sebelumnya.</b>
+            Recall di sana rendah — tetapi kemampuan <b>memisahkan</b> hari
+            berbahaya di wilayah itu justru baik (AUC 0,826, lebih tinggi
+            daripada 0,734 di kabupaten berriwayat padat). Yang gagal adalah
+            titik operasinya: satu ambang global bertemu prevalensi 18× lebih
+            rendah. Ini dapat diperbaiki oleh kebijakan ambang, bukan oleh model
+            baru.</div>
+        </div>
+        {% endif %}
+
+        {% set ab = (metrik or {}).get('alarm_belum_terverifikasi') %}
+        {% if ab %}
+        <hr>
+        <div class="blok">
+          <h2>Alarm tanpa kejadian tercatat: belum terverifikasi, bukan salah</h2>
+          <p>Dari {{ ab.n_alarm }} alarm yang tidak berpasangan dengan kejadian
+            tercatat, <b>{{ ab.n_dalam_rentang_kejadian }} berada di dalam
+            rentang kondisi kejadian yang benar-benar tercatat</b>
+            ({{ '%.0f'|format(ab.rentang_hujan3h_kejadian_mm[0]) }}–{{ '%.0f'|format(ab.rentang_hujan3h_kejadian_mm[1]) }}
+            mm hujan 3 hari). Katalog observasional tidak dapat membuktikan bahwa
+            longsor <b>tidak</b> terjadi — longsor kecil di lereng tanpa saksi
+            tidak pernah masuk laporan. Sistem ini karena itu menyebutnya
+            <i>alarm belum terverifikasi</i>, bukan <i>prediksi salah</i>.</p>
+        </div>
+        {% endif %}
+
+        {% set kp = (metrik or {}).get('kontrak_produk') %}
+        {% if kp %}
+        <hr>
+        <div class="blok">
+          <h2>Apa yang boleh dan tidak boleh dikatakan sistem ini</h2>
+          <p>Tiap baris menghubungkan satu hasil terukur ke batas klaim yang
+            ditimbulkannya. Antarmuka diperiksa terhadap tabel ini, bukan
+            terhadap selera.</p>
+          <div class="tabel-gulir"><table>
+            <thead><tr><th>Bukti terukur</th><th class="n">Nilai</th>
+              <th>Batas klaim untuk produk</th></tr></thead>
+            <tbody id="tabelKontrak"></tbody></table></div>
+          <p class="ket" style="margin-top:.75rem">Dibaca dari
+            <code>bundel/metrik.json</code> → <code>kontrak_produk</code>;
+            nilainya disalin dari blok eksperimen di berkas yang sama, bukan
+            diketik ulang. Dua baris terakhir berstatus <b>belum tervalidasi</b>
+            dan produk tidak boleh mengklaim sebaliknya.</p>
+        </div>
+        {% endif %}
+
+        <hr>
+        <div class="pesan pesan--galat"><b>Sistem ini tidak boleh memicu
+          peringatan publik secara otomatis.</b> Tingkat tertinggi pun berhenti
+          pada permintaan verifikasi lapangan BPBD. Keputusan mengumumkan ke
+          masyarakat berada pada manusia yang melihat bukti lapangan — bukan pada
+          indeks di layar ini.</div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ================================================== tab 5 simulasi -->
+  <section role="tabpanel" id="p-simulasi" aria-labelledby="t-simulasi" hidden>
+    <div class="blok">
+      <h2>Dari skor menjadi pesan yang sampai ke petugas</h2>
+      <div class="pesan pesan--awas"><b>Simulasi — tidak ada pesan yang
+        benar-benar dikirim.</b> Pengiriman sungguhan menuntut nomor petugas
+        asli, perjanjian dengan BPBD, dan gerbang berbayar. Yang ditunjukkan di
+        sini adalah muatan yang sudah tersusun penuh dan siap diserahkan ke
+        gerbang mana pun; kontak sengaja ditulis jelas palsu.</div>
+      <div id="simulasiIsi"><p class="ket">Memuat muatan distribusi…</p></div>
+    </div>
+  </section>
+
+</main>
+</div>
+
+<script id="data-jalur" type="application/json">{{ jalur_json | safe }}</script>
+<script id="data-awal" type="application/json">{{ awal_json | safe }}</script>
+<script id="data-kurva" type="application/json">{{ kurva_json | safe }}</script>
+<script id="data-tingkat" type="application/json">{{ tingkat_json | safe }}</script>
+<script id="data-bukti" type="application/json">{{ bukti_json | safe }}</script>
+<script id="data-metrik" type="application/json">{{ metrik_json | safe }}</script>
+<script>window.SIGAP_INFO_KINI = {{ (info_kini | tojson) if info_kini else 'null' }};</script>
+<script src="/statik/dasbor.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+# --- Data (jangan pernah di-commit; unduh lewat instruksi di README) ---
+landslide/
+dl/
+data/
+*.h5
+*.tif
+*.tiff
+*.nc
+*.grib
+*.shp
+*.shx
+*.dbf
+*.prj
+*.gpkg
+
+# --- Rahasia ---
+.env
+.env.*
+!.env.example
+*.key
+credentials.json
+secrets.yaml
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+env/
+.Python
+build/
+dist/
+*.egg-info/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+
+# --- Model & artefak besar ---
+*.pkl
+*.joblib
+*.onnx
+models/*.bin
+outputs/
+figures/*.png
+!figures/.gitkeep
+
+# Bundel produk DIKECUALIKAN dari aturan di atas. Tanpa model.joblib,
+# `streamlit run produk/app.py` berhenti di baris pertama dan repositori ini
+# menjadi kode yang tidak dapat dijalankan siapa pun -- persis kebalikan dari
+# alasan ia diunggah. 24 MB, jauh di bawah batas 100 MB per berkas GitHub.
+!produk/bundel/model.joblib
+
+# --- Material usang: 745 MB, tidak dibutuhkan untuk menjalankan produk maupun
+# mereproduksi angka makalah. Disimpan lokal, tidak diterbitkan.
+dump/
+
+# --- Dokumen pihak ketiga: panduan panitia bukan karya tim ini.
+panduan/
+
+# --- Keluaran runtime & data manusia ---
+# Log simulasi distribusi ditulis ulang tiap dijalankan.
+produk/log_distribusi.jsonl
+# Jawaban responden uji keterpahaman adalah data manusia. Yang dibagikan hanya
+# TEMPLATE kosongnya; isinya tidak pernah masuk repositori.
+uji/data_responden.csv
+
+# --- Cache ---
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+huggingface/
+
+# --- Editor & OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
