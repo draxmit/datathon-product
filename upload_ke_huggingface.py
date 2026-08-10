@@ -53,7 +53,7 @@ metrics:
 Sistem pendukung keputusan kerawanan longsor untuk Indonesia.
 Dibangun untuk **Datathon RISTEK Fasilkom UI 2026 — University Track — Tim cupuu**.
 
-> **Repositori GitHub:** https://github.com/draxmit/datathon
+> **Repositori GitHub:** https://github.com/draxmit/datathonProduct
 
 ---
 
